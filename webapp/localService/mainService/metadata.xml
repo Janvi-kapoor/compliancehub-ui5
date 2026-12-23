@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx" xmlns="http://docs.oasis-open.org/odata/ns/edm" Version="4.0">
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_COMMUNICATION',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.Communication.v1" Alias="Communication"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_PERSONALDATA',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.PersonalData.v1" Alias="PersonalData"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_ANALYTICS',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.Analytics.v1" Alias="Analytics"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_COMMON',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.Common.v1" Alias="SAP__common"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_MEASURES',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="Org.OData.Measures.V1" Alias="SAP__measures"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_CORE',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="Org.OData.Core.V1" Alias="SAP__core"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_CAPABILITIES',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="Org.OData.Capabilities.V1" Alias="SAP__capabilities"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_AGGREGATION',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="Org.OData.Aggregation.V1" Alias="SAP__aggregation"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_VALIDATION',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="Org.OData.Validation.V1" Alias="SAP__validation"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_CODELIST',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.CodeList.v1" Alias="SAP__CodeList"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_UI',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.UI.v1" Alias="SAP__UI"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_HTML5',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.HTML5.v1" Alias="SAP__HTML5"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_PDF',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.PDF.v1" Alias="SAP__PDF"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_SESSION',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.Session.v1" Alias="SAP__session"/>
+    </edmx:Reference>
+    <edmx:Reference Uri="/sap/opu/odata/IWFND/CATALOGSERVICE;v=2/Vocabularies(TechnicalName='%2FIWBEP%2FVOC_HIERARCHY',Version='0001',SAP__Origin='LOCAL')/$value">
+        <edmx:Include Namespace="com.sap.vocabularies.Hierarchy.v1" Alias="SAP__hierarchy"/>
+    </edmx:Reference>
+    <edmx:DataServices>
+        <Schema Alias="SAP__self" Namespace="com.sap.gateway.srvd.zui_va_compliance.v0001">
+            <Annotation String="1.0.0" Term="SAP__core.SchemaVersion"/>
+            <EntityType Name="NotificationType">
+                <Key><PropertyRef Name="NotifId"/></Key>
+                <Property Name="NotifId" Nullable="false" Type="Edm.Guid"/>
+                <Property MaxLength="10" Name="VendorId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="PolicyId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="15" Name="NotifType" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="Message" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="1" Name="IsRead" Nullable="false" Type="Edm.String"/>
+                <Property Name="CreatedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property Name="__EntityControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EntityControl"/>
+                <Property Name="__OperationControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.NotificationOperationControl"/>
+                <Property Name="SAP__Messages" Nullable="false" Type="Collection(com.sap.gateway.srvd.zui_va_compliance.v0001.SAP__Message)"/>
+            </EntityType>
+            <EntityType Name="EvaluationType">
+                <Key><PropertyRef Name="EvalId"/></Key>
+                <Property Name="EvalId" Nullable="false" Type="Edm.Guid"/>
+                <Property MaxLength="10" Name="VendorId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="PolicyId" Nullable="false" Type="Edm.String"/>
+                <Property Name="AttemptNo" Nullable="false" Type="Edm.Int32"/>
+                <Property Name="TotalQuestions" Nullable="false" Type="Edm.Int32"/>
+                <Property Name="CorrectAnswers" Nullable="false" Type="Edm.Int32"/>
+                <Property Name="ScorePct" Nullable="false" Precision="5" Scale="2" Type="Edm.Decimal"/>
+                <Property MaxLength="10" Name="ResultStatus" Nullable="false" Type="Edm.String"/>
+                <Property Name="SubmittedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property MaxLength="12" Name="CreatedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="CreatedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property MaxLength="12" Name="LastChangedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="LastChangedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property Name="__EntityControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EntityControl"/>
+                <Property Name="__OperationControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EvaluationOperationControl"/>
+                <Property Name="SAP__Messages" Nullable="false" Type="Collection(com.sap.gateway.srvd.zui_va_compliance.v0001.SAP__Message)"/>
+            </EntityType>
+            <EntityType Name="VendorsType">
+                <Key><PropertyRef Name="VendorId"/></Key>
+                <Property MaxLength="10" Name="VendorId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="80" Name="VendorName" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="20" Name="VendorType" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="100" Name="Email" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="20" Name="Phone" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="1" Name="IsActive" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="12" Name="CreatedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="CreatedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property MaxLength="12" Name="LastChangedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="LastChangedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property Name="__EntityControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EntityControl"/>
+                <Property Name="SAP__Messages" Nullable="false" Type="Collection(com.sap.gateway.srvd.zui_va_compliance.v0001.SAP__Message)"/>
+            </EntityType>
+            <EntityType Name="AdminType">
+                <Key><PropertyRef Name="AdminId"/></Key>
+                <Property MaxLength="12" Name="AdminId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="80" Name="Name" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="100" Name="Email" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="20" Name="Category" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="1" Name="IsActive" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="12" Name="CreatedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="CreatedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property MaxLength="12" Name="LastChangedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="LastChangedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property Name="__EntityControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EntityControl"/>
+                <Property Name="SAP__Messages" Nullable="false" Type="Collection(com.sap.gateway.srvd.zui_va_compliance.v0001.SAP__Message)"/>
+            </EntityType>
+            <EntityType Name="PolicyAssignmentType">
+                <Key>
+                    <PropertyRef Name="VendorId"/>
+                    <PropertyRef Name="PolicyId"/>
+                </Key>
+                <Property MaxLength="10" Name="VendorId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="PolicyId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="20" Name="AssignedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="DueDate" Type="Edm.Date"/>
+                <Property MaxLength="12" Name="Status" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="12" Name="CreatedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="CreatedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property MaxLength="12" Name="LastChangedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="LastChangedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property Name="__EntityControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EntityControl"/>
+                <Property Name="SAP__Messages" Nullable="false" Type="Collection(com.sap.gateway.srvd.zui_va_compliance.v0001.SAP__Message)"/>
+            </EntityType>
+            <EntityType Name="VendorQuestionType">
+                <Key>
+                    <PropertyRef Name="PolicyId"/>
+                    <PropertyRef Name="QuestionId"/>
+                </Key>
+                <Property MaxLength="10" Name="PolicyId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="QuestionId" Nullable="false" Type="Edm.String"/>
+                <Property Name="QuestionText" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="OptionA" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="OptionB" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="OptionC" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="OptionD" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="Difficulty" Nullable="false" Type="Edm.String"/>
+            </EntityType>
+            <EntityType Name="OverdueDashboardType">
+                <Key><PropertyRef Name="PolicyId"/></Key>
+                <Property MaxLength="10" Name="PolicyId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="120" Name="PolicyTitle" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="20" Name="Category" Nullable="false" Type="Edm.String"/>
+                <Property Name="OverdueCount" Nullable="false" Type="Edm.Int32"/>
+            </EntityType>
+            <EntityType Name="PolicyType">
+                <Key><PropertyRef Name="PolicyId"/></Key>
+                <Property MaxLength="10" Name="PolicyId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="120" Name="Title" Nullable="false" Type="Edm.String"/>
+                <Property Name="Description" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="20" Name="Category" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="RiskLevel" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="20" Name="TargetType" Nullable="false" Type="Edm.String"/>
+                <Property Name="PassScore" Nullable="false" Type="Edm.Int32"/>
+                <Property MaxLength="10" Name="VersionNo" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="1" Name="IsActive" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="1" Name="IsDeleted" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="12" Name="CreatedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="CreatedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property MaxLength="12" Name="LastChangedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="LastChangedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property Name="__CreateByAssociationControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyCbAControl"/>
+                <Property Name="__EntityControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EntityControl"/>
+                <Property Name="__OperationControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyOperationControl"/>
+                <Property Name="SAP__Messages" Nullable="false" Type="Collection(com.sap.gateway.srvd.zui_va_compliance.v0001.SAP__Message)"/>
+                <NavigationProperty Name="_Questions" Partner="_Policy" Type="Collection(com.sap.gateway.srvd.zui_va_compliance.v0001.AdminQuestionType)">
+                    <OnDelete Action="Cascade"/>
+                </NavigationProperty>
+            </EntityType>
+            <EntityType Name="AdminQuestionType">
+                <Key>
+                    <PropertyRef Name="PolicyId"/>
+                    <PropertyRef Name="QuestionId"/>
+                </Key>
+                <Property MaxLength="10" Name="PolicyId" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="QuestionId" Nullable="false" Type="Edm.String"/>
+                <Property Name="QuestionText" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="OptionA" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="OptionB" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="OptionC" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="255" Name="OptionD" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="1" Name="CorrectOption" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="Difficulty" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="1" Name="Status" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="10" Name="Source" Nullable="false" Type="Edm.String"/>
+                <Property MaxLength="12" Name="CreatedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="CreatedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property MaxLength="12" Name="LastChangedBy" Nullable="false" Type="Edm.String"/>
+                <Property Name="LastChangedAt" Precision="7" Type="Edm.DateTimeOffset"/>
+                <Property Name="__EntityControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EntityControl"/>
+                <Property Name="__OperationControl" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.AdminQuestionOperationControl"/>
+                <Property Name="SAP__Messages" Nullable="false" Type="Collection(com.sap.gateway.srvd.zui_va_compliance.v0001.SAP__Message)"/>
+                <NavigationProperty Name="_Policy" Nullable="false" Partner="_Questions" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType">
+                    <ReferentialConstraint Property="PolicyId" ReferencedProperty="PolicyId"/>
+                </NavigationProperty>
+            </EntityType>
+            <ComplexType Name="PolicyCbAControl">
+                <Property Name="_Questions" Nullable="false" Type="Edm.Boolean"/>
+            </ComplexType>
+            <ComplexType Name="NotificationOperationControl">
+                <Property Name="markAsRead" Nullable="false" Type="Edm.Boolean"/>
+            </ComplexType>
+            <ComplexType Name="EvaluationOperationControl">
+                <Property Name="submitAssessment" Nullable="false" Type="Edm.Boolean"/>
+            </ComplexType>
+            <ComplexType Name="PolicyOperationControl">
+                <Property Name="activatePolicy" Nullable="false" Type="Edm.Boolean"/>
+                <Property Name="autoAssignVendors" Nullable="false" Type="Edm.Boolean"/>
+                <Property Name="deactivatePolicy" Nullable="false" Type="Edm.Boolean"/>
+                <Property Name="softDelete" Nullable="false" Type="Edm.Boolean"/>
+            </ComplexType>
+            <ComplexType Name="AdminQuestionOperationControl">
+                <Property Name="approveQuestion" Nullable="false" Type="Edm.Boolean"/>
+                <Property Name="rejectQuestion" Nullable="false" Type="Edm.Boolean"/>
+            </ComplexType>
+            <ComplexType Name="EntityControl">
+                <Property Name="Deletable" Nullable="false" Type="Edm.Boolean"/>
+                <Property Name="Updatable" Nullable="false" Type="Edm.Boolean"/>
+            </ComplexType>
+            <ComplexType Name="SAP__Message">
+                <Property Name="code" Nullable="false" Type="Edm.String"/>
+                <Property Name="message" Nullable="false" Type="Edm.String"/>
+                <Property Name="target" Type="Edm.String"/>
+                <Property Name="additionalTargets" Nullable="false" Type="Collection(Edm.String)"/>
+                <Property Name="transition" Nullable="false" Type="Edm.Boolean"/>
+                <Property Name="numericSeverity" Nullable="false" Type="Edm.Byte"/>
+                <Property Name="longtextUrl" Type="Edm.String"/>
+            </ComplexType>
+            <Action EntitySetPath="_it" IsBound="true" Name="submitAssessment">
+                <Parameter Name="_it" Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EvaluationType"/>
+                <ReturnType Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.EvaluationType"/>
+            </Action>
+            <Action EntitySetPath="_it" IsBound="true" Name="approveQuestion">
+                <Parameter Name="_it" Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.AdminQuestionType"/>
+                <ReturnType Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.AdminQuestionType"/>
+            </Action>
+            <Action EntitySetPath="_it" IsBound="true" Name="markAsRead">
+                <Parameter Name="_it" Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.NotificationType"/>
+                <ReturnType Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.NotificationType"/>
+            </Action>
+            <Action EntitySetPath="_it" IsBound="true" Name="autoAssignVendors">
+                <Parameter Name="_it" Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType"/>
+                <ReturnType Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType"/>
+            </Action>
+            <Action EntitySetPath="_it" IsBound="true" Name="deactivatePolicy">
+                <Parameter Name="_it" Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType"/>
+                <ReturnType Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType"/>
+            </Action>
+            <Action EntitySetPath="_it" IsBound="true" Name="rejectQuestion">
+                <Parameter Name="_it" Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.AdminQuestionType"/>
+                <ReturnType Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.AdminQuestionType"/>
+            </Action>
+            <Action EntitySetPath="_it" IsBound="true" Name="activatePolicy">
+                <Parameter Name="_it" Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType"/>
+                <ReturnType Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType"/>
+            </Action>
+            <Action EntitySetPath="_it" IsBound="true" Name="softDelete">
+                <Parameter Name="_it" Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType"/>
+                <ReturnType Nullable="false" Type="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType"/>
+            </Action>
+            <EntityContainer Name="Container">
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.AdminType" Name="Admin"/>
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.AdminQuestionType" Name="AdminQuestion">
+                    <NavigationPropertyBinding Path="_Policy" Target="Policy"/>
+                </EntitySet>
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.EvaluationType" Name="Evaluation"/>
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.NotificationType" Name="Notification"/>
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.OverdueDashboardType" Name="OverdueDashboard"/>
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyType" Name="Policy">
+                    <NavigationPropertyBinding Path="_Questions" Target="AdminQuestion"/>
+                </EntitySet>
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.PolicyAssignmentType" Name="PolicyAssignment"/>
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.VendorQuestionType" Name="VendorQuestion"/>
+                <EntitySet EntityType="com.sap.gateway.srvd.zui_va_compliance.v0001.VendorsType" Name="Vendors"/>
+            </EntityContainer>
+        </Schema>
+    </edmx:DataServices>
+</edmx:Edmx>

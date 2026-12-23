@@ -1,0 +1,72 @@
+<mvc:View controllerName="com.va.zvaadmindash.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Page id="page" showHeader="false" enableScrolling="true" class="zvaPage">
+        <content>
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalHeader"
+                type="XML"/>
+
+            <VBox alignItems="Center" justifyContent="SpaceBetween" class="vaLoginPage">
+                <VBox alignItems="Center" class="vaHero">
+                    <Text text="COMPLIANCE, MADE CLEAR" class="vaEyebrow"/>
+                    <Title text="Welcome to your compliance hub" level="H1" class="vaHeroTitle"/>
+                    <Text text="A single place to manage vendor policies, complete assessments, and track compliance."
+                        class="vaHeroSubtitle"/>
+                </VBox>
+
+                <HBox wrap="Wrap" alignItems="Stretch" class="vaLoginContainer">
+                    <VBox class="vaCard vaLoginCard">
+                        <VBox>
+                            <HBox alignItems="Center" class="vaCardHeading">
+                                <VBox alignItems="Center" justifyContent="Center" class="vaRoleIconBadge">
+                                    <core:HTML content="{app>/icons/truckShield}" sanitizeContent="false"
+                                        class="vaRoleIconSvg zvaIcon"/>
+                                </VBox>
+                                <Title text="Vendor Portal" level="H2" class="vaCardTitle"/>
+                            </HBox>
+                            <Text text="Your policies and assessments, all in one place."
+                                class="vaSubText vaCardDescription"/>
+                        </VBox>
+                        <VBox class="vaCardForm">
+                            <Label text="Vendor ID" labelFor="vendorIdInput" required="true"/>
+                            <Input id="vendorIdInput" width="100%"
+                                placeholder="Enter your Vendor ID"
+                                value="{app>/enteredVendorId}" submit=".onVendorLogin"
+                                class="vaFormInput"/>
+                            <Button text="Continue as Vendor" type="Transparent" width="100%"
+                                press=".onVendorLogin"
+                                enabled="{= ${app>/enteredVendorId} !== '' }"
+                                class="vaPrimaryAction"/>
+                        </VBox>
+                    </VBox>
+
+                    <VBox class="vaCard vaLoginCard">
+                        <VBox>
+                            <HBox alignItems="Center" class="vaCardHeading">
+                                <VBox alignItems="Center" justifyContent="Center" class="vaRoleIconBadge">
+                                    <core:HTML content="{app>/icons/document}" sanitizeContent="false"
+                                        class="vaRoleIconSvg zvaIcon"/>
+                                </VBox>
+                                <Title text="Admin Dashboard" level="H2" class="vaCardTitle"/>
+                            </HBox>
+                            <Text text="Monitor compliance performance and explore vendor reports."
+                                class="vaSubText vaCardDescription"/>
+                        </VBox>
+                        <VBox class="vaCardForm">
+                            <Label text="Admin Passcode" labelFor="adminPinInput" required="true"/>
+                            <Input id="adminPinInput" type="Password" width="100%"
+                                placeholder="Enter passcode (default: admin)"
+                                value="{app>/adminPin}" submit=".onAdminLogin" class="vaFormInput"/>
+                            <Button text="Open Admin Dashboard" type="Transparent" width="100%"
+                                press=".onAdminLogin" class="vaSecondaryAction"/>
+                        </VBox>
+                    </VBox>
+                </HBox>
+            </VBox>
+
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalFooter"
+                type="XML"/>
+        </content>
+    </Page>
+</mvc:View>

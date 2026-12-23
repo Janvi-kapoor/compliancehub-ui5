@@ -1,0 +1,9 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <HBox alignItems="Center" class="vaVendorFooter">
+        <Text text="10-Question Timed Assessments" class="vaFooterItem"/>
+        <Text text="·" class="vaFooterSeparator"/>
+        <Text text="Real-Time Compliance Analytics" class="vaFooterItem"/>
+        <Text text="·" class="vaFooterSeparator"/>
+        <Text text="Secure OData V4 Integration" class="vaFooterItem"/>
+    </HBox>
+</core:FragmentDefinition>

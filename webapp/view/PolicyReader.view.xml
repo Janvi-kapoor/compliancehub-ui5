@@ -1,0 +1,145 @@
+<mvc:View controllerName="com.va.zvaadmindash.controller.PolicyReader"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Page id="page" showHeader="false" enableScrolling="true" class="zvaPage">
+        <content>
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalHeader"
+                type="XML"/>
+
+            <VBox class="vaPolicyReaderPage">
+                <HBox alignItems="Center" wrap="Wrap" class="vaReaderToolbar">
+                    <HBox alignItems="Center" class="vaBackWrap">
+                        <Button text="Back to Policies" icon="{app>/iconUris/arrowLeft}"
+                            iconFirst="true" type="Transparent" press=".onBackToPolicies"
+                            class="vaBackButton zvaBtnSecondary zvaInlineIconButton"/>
+                    </HBox>
+                    <Text text="Policy ID: {reader>/policyId} · {reader>/policyTitleDisplay}"
+                        class="vaReaderPolicyPill"/>
+                </HBox>
+
+                <VBox visible="{reader>/loading}" class="vaReaderLoading">
+                    <Text text="" class="vaReaderSkeleton vaReaderSkeletonShort"/>
+                    <HBox class="vaReaderSkeletonGrid">
+                        <Text text="" class="vaReaderSkeleton vaReaderSkeletonSidebar"/>
+                        <Text text="" class="vaReaderSkeleton vaReaderSkeletonBody"/>
+                    </HBox>
+                </VBox>
+
+                <VBox visible="{= ${reader>/error} !== '' }" class="vaReaderErrorState">
+                    <MessageStrip text="{reader>/error}" type="Error" showIcon="true"/>
+                    <Button text="Back to Policies" type="Transparent" press=".onBackToPolicies"
+                        class="vaRetryButton zvaBtnSecondary"/>
+                </VBox>
+
+                <HBox visible="{reader>/policyLoaded}" alignItems="Start" class="vaReaderLayout">
+                    <VBox class="vaReaderSidebar">
+                        <Text text="POLICY SECTIONS" class="vaReaderSidebarEyebrow"/>
+                        <VBox items="{reader>/sections}" class="vaReaderSectionList">
+                            <items>
+                                <VBox class="vaReaderSectionItem">
+                                    <HBox alignItems="Center" visible="{reader>active}"
+                                        class="vaReaderSectionRow vaReaderSectionRowActive">
+                                        <HBox alignItems="Center" justifyContent="Center"
+                                            class="vaReaderSectionNumber vaReaderSectionNumberActive">
+                                            <Text text="{= ${reader>isOverview} ? 'i' : ${reader>number} }"
+                                                class="vaReaderNumberText"/>
+                                        </HBox>
+                                        <Button text="{reader>displayTitle}" type="Transparent"
+                                            press=".onSectionRowPress" class="vaReaderSectionAction"/>
+                                        <core:HTML content="{app>/icons/check}" sanitizeContent="false"
+                                            visible="{reader>read}" class="vaSectionRowCheck zvaIcon"/>
+                                    </HBox>
+                                    <HBox alignItems="Center"
+                                        visible="{= !${reader>active} &amp;&amp; ${reader>read} }"
+                                        class="vaReaderSectionRow vaReaderSectionRowRead">
+                                        <HBox alignItems="Center" justifyContent="Center"
+                                            class="vaReaderSectionNumber vaReaderSectionNumberRead">
+                                            <core:HTML content="{app>/icons/check}" sanitizeContent="false"
+                                                class="zvaIcon"/>
+                                        </HBox>
+                                        <Button text="{reader>displayTitle}" type="Transparent"
+                                            press=".onSectionRowPress" class="vaReaderSectionAction"/>
+                                    </HBox>
+                                    <HBox alignItems="Center"
+                                        visible="{= !${reader>active} &amp;&amp; !${reader>read} }"
+                                        class="vaReaderSectionRow">
+                                        <HBox alignItems="Center" justifyContent="Center"
+                                            class="vaReaderSectionNumber">
+                                            <Text text="{= ${reader>isOverview} ? 'i' : ${reader>number} }"
+                                                class="vaReaderNumberText"/>
+                                        </HBox>
+                                        <Button text="{reader>displayTitle}" type="Transparent"
+                                            press=".onSectionRowPress" class="vaReaderSectionAction"/>
+                                    </HBox>
+                                </VBox>
+                            </items>
+                        </VBox>
+                        <Text text="Sections read: {reader>/readCount} of {reader>/sectionCount}"
+                            class="vaReaderProgressText"/>
+                        <ProgressIndicator percentValue="{reader>/readPercent}" showValue="false"
+                            class="vaReaderProgressBar"/>
+                    </VBox>
+
+                    <VBox class="vaReaderContentCard">
+                        <VBox class="vaReaderContentHeader">
+                            <Text text="SECTION {reader>/sectionNumber} OF {reader>/sectionCount}"
+                                class="vaReaderSectionEyebrow"/>
+                            <Title text="{reader>/selectedSection/displayTitle}" level="H1"
+                                class="vaReaderSectionHeading"/>
+                        </VBox>
+
+                        <VBox items="{reader>/selectedSection/clauses}" class="vaReaderClauses">
+                            <items>
+                                <HBox alignItems="Start" class="vaReaderClause">
+                                    <Text text="{reader>number}" class="vaReaderClauseNumber"/>
+                                    <Text text="{reader>text}" wrapping="true" class="vaReaderClauseText"/>
+                                </HBox>
+                            </items>
+                        </VBox>
+
+                        <HBox visible="{reader>/isLastSection}" alignItems="Center"
+                            class="vaReaderAcknowledgementBox">
+                            <CheckBox text="I have read and understood the policy"
+                                selected="{reader>/acknowledged}" select=".onAcknowledgementChange"
+                                class="vaReaderAcknowledgement"/>
+                        </HBox>
+
+                        <MessageStrip text="Already passed this policy. You do not need to retake the assessment."
+                            type="Success" showIcon="true" visible="{reader>/alreadyPassed}"
+                            class="vaReaderAttemptMessage"/>
+                        <MessageStrip text="Blocked - Review required. Please contact the compliance team."
+                            type="Error" showIcon="true" visible="{reader>/attemptsBlocked}"
+                            class="vaReaderAttemptMessage"/>
+
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap"
+                            class="vaReaderNavigation">
+                            <HBox alignItems="Center" justifyContent="Center" class="vaReaderPreviousWrap">
+                                <Button text="Previous section" icon="{app>/iconUris/arrowLeft}"
+                                    iconFirst="true" type="Transparent" press=".onPreviousSection"
+                                    enabled="{reader>/canGoPrevious}"
+                                    class="vaReaderPrevious zvaBtnSecondary zvaInlineIconButton"/>
+                            </HBox>
+                            <HBox alignItems="Center" wrap="Wrap" class="vaReaderNextGroup">
+                                <Button text="Next section" type="Transparent" press=".onNextSection"
+                                    visible="{= !${reader>/isLastSection} }" enabled="{reader>/canGoNext}"
+                                    class="vaReaderNextSection zvaBtnSecondary"/>
+                                <Text text="10 questions · 10 minutes · pass mark 70% · attempt {reader>/attemptNumber} of 3"
+                                    class="vaReaderAttemptNote"/>
+                                <HBox alignItems="Center" justifyContent="Center" class="vaReaderStartWrap">
+                                    <Button text="Start Assessment" icon="{app>/iconUris/timer}"
+                                        iconFirst="true" type="Transparent" press=".onStartAssessment"
+                                        enabled="{reader>/canStartAssessment}"
+                                        class="vaReaderStartButton zvaBtnPrimary zvaInlineIconButton"/>
+                                </HBox>
+                            </HBox>
+                        </HBox>
+                    </VBox>
+                </HBox>
+            </VBox>
+
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalFooter"
+                type="XML"/>
+        </content>
+    </Page>
+</mvc:View>

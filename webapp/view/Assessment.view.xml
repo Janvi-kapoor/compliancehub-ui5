@@ -1,0 +1,148 @@
+<mvc:View controllerName="com.va.zvaadmindash.controller.Assessment"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Page id="page" showHeader="false" enableScrolling="true" class="zvaPage">
+        <content>
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalHeader"
+                type="XML"/>
+
+            <VBox class="vaAssessmentPage">
+                <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap"
+                    class="vaQuizTopRow">
+                    <HBox alignItems="Center" class="vaQuizExitWrap">
+                        <Button text="Exit" icon="{app>/iconUris/arrowLeft}" iconFirst="true"
+                            type="Transparent" press=".onExitAssessment"
+                            enabled="{= !${quiz>/submitting} }"
+                            class="vaQuizExitButton zvaInlineIconButton"/>
+                    </HBox>
+                    <Text text="{quiz>/policyPillText}" class="vaQuizPolicyPill"/>
+                    <HBox alignItems="Center" class="vaQuizTimerWrap">
+                        <HBox alignItems="Center" visible="{= !${quiz>/isTimeLow} }"
+                            class="vaQuizTimerPill">
+                            <core:HTML content="{app>/icons/timer}" sanitizeContent="false"
+                                class="vaQuizTimerIcon zvaIcon"/>
+                            <Text text="{quiz>/timeRemaining} remaining" class="vaQuizTimerText"/>
+                        </HBox>
+                        <HBox alignItems="Center" visible="{quiz>/isTimeLow}"
+                            class="vaQuizTimerPill vaQuizTimerUrgent">
+                            <core:HTML content="{app>/icons/timer}" sanitizeContent="false"
+                                class="vaQuizTimerIcon zvaIcon"/>
+                            <Text text="{quiz>/timeRemaining} remaining" class="vaQuizTimerText"/>
+                        </HBox>
+                    </HBox>
+                </HBox>
+
+                <VBox visible="{quiz>/loading}" class="vaQuizLoading">
+                    <Text text="" class="vaQuizSkeleton vaQuizSkeletonLabel"/>
+                    <Text text="" class="vaQuizSkeleton vaQuizSkeletonQuestion"/>
+                    <Text text="" class="vaQuizSkeleton vaQuizSkeletonOptions"/>
+                </VBox>
+
+                <VBox visible="{= ${quiz>/error} !== '' }" class="vaQuizErrorState">
+                    <MessageStrip text="{quiz>/error}" type="Error" showIcon="true"/>
+                    <HBox alignItems="Center" class="vaBackWrap">
+                        <Button text="Back to Policies" icon="{app>/iconUris/arrowLeft}"
+                            iconFirst="true" type="Transparent" press=".onBackToPolicies"
+                            class="vaBackButton zvaBtnSecondary zvaInlineIconButton"/>
+                    </HBox>
+                </VBox>
+
+                <VBox visible="{quiz>/blocked}" class="vaAssessmentBlocked">
+                    <Text text="{quiz>/blockedMessage}" class="vaAssessmentBlockedText"/>
+                    <HBox alignItems="Center" class="vaBackWrap">
+                        <Button text="Back to Policies" icon="{app>/iconUris/arrowLeft}"
+                            iconFirst="true" type="Transparent" press=".onBackToPolicies"
+                            class="vaBackButton zvaBtnSecondary zvaInlineIconButton"/>
+                    </HBox>
+                </VBox>
+
+                <VBox visible="{quiz>/questionsLoaded}" class="vaQuizProgressHeader">
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap"
+                        class="vaQuizProgressRow">
+                        <Text text="Question {quiz>/questionNumber} of 10 ({quiz>/progressPercent}% complete)"
+                            class="vaQuizProgressLabel"/>
+                        <Text text="{quiz>/answeredCount} of 10 answered" class="vaQuizAnsweredLabel"/>
+                    </HBox>
+                    <ProgressIndicator percentValue="{quiz>/progressPercent}" showValue="false"
+                        class="vaQuizProgressBar"/>
+                </VBox>
+
+                <VBox visible="{quiz>/questionsLoaded}" class="vaQuizPanel">
+                    <Text text="QUESTION {quiz>/questionNumber} OF 10" class="vaQuizQuestionEyebrow"/>
+                    <Title text="{quiz>/currentQuestion/text}" level="H1"
+                        class="vaQuizQuestionTitle"/>
+
+                    <VBox items="{quiz>/currentQuestion/options}" class="vaQuizOptionList">
+                        <items>
+                            <HBox alignItems="Center" class="zvaOptionRow">
+                                <customData>
+                                    <core:CustomData key="selected" value="{quiz>selected}"
+                                        writeToDom="true"/>
+                                </customData>
+                                <HBox visible="{quiz>selected}" class="zvaOptionSelectedOverlay"/>
+                                <HBox alignItems="Center" justifyContent="Center"
+                                    class="zvaOptionRadioGlyph">
+                                    <HBox visible="{quiz>selected}" class="zvaOptionRadioDot"/>
+                                </HBox>
+                                <Text text="{quiz>label}" class="zvaOptionLetter"/>
+                                <Text text="{quiz>text}" class="zvaOptionText"/>
+                                <Button text="{quiz>accessibleText}" type="Transparent"
+                                    press=".onSelectOption"
+                                    enabled="{= !${quiz>/expired} &amp;&amp; !${quiz>/submitting} }"
+                                    class="zvaOptionHitTarget"/>
+                            </HBox>
+                        </items>
+                    </VBox>
+
+                    <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap"
+                        class="vaQuizNavigation">
+                        <HBox alignItems="Center" justifyContent="Center" class="vaQuizPreviousWrap">
+                            <Button text="Previous" icon="{app>/iconUris/arrowLeft}"
+                                iconFirst="true" type="Transparent" press=".onPreviousQuestion"
+                                enabled="{= ${quiz>/canGoPrevious} &amp;&amp; !${quiz>/expired} &amp;&amp; !${quiz>/submitting} }"
+                                class="vaQuizPreviousButton zvaBtnSecondary zvaInlineIconButton"/>
+                        </HBox>
+
+                        <HBox alignItems="Center" justifyContent="Center" items="{quiz>/steps}"
+                            class="vaQuizStepDots">
+                            <items>
+                                <Button text="{quiz>number}" type="Transparent"
+                                    enabled="{= !${quiz>/expired} &amp;&amp; !${quiz>/submitting} }"
+                                    press=".onStepDotPress"
+                                    class="vaQuizStepDot">
+                                    <customData>
+                                        <core:CustomData key="current" value="{quiz>current}"
+                                            writeToDom="true"/>
+                                        <core:CustomData key="answered" value="{quiz>answered}"
+                                            writeToDom="true"/>
+                                    </customData>
+                                </Button>
+                            </items>
+                        </HBox>
+
+                        <HBox alignItems="Center" justifyContent="Center"
+                            visible="{= !${quiz>/isLastQuestion} &amp;&amp; !${quiz>/expired} }"
+                            class="vaQuizNextWrap">
+                            <Button text="Next Question" icon="{app>/iconUris/arrowRight}"
+                                iconFirst="false" type="Transparent" press=".onNextQuestion"
+                                enabled="{= !${quiz>/expired} &amp;&amp; !${quiz>/submitting} }"
+                                class="vaQuizNextButton zvaBtnPrimary zvaInlineIconButton"/>
+                        </HBox>
+                        <HBox alignItems="Center" justifyContent="Center"
+                            visible="{= ${quiz>/isLastQuestion} || ${quiz>/expired} }"
+                            class="vaQuizSubmitWrap">
+                            <Button text="Submit Assessment" icon="{app>/iconUris/arrowRight}"
+                                iconFirst="false" type="Transparent" press=".onSubmitAssessment"
+                                enabled="{= !${quiz>/submitting} }"
+                                class="vaQuizSubmitButton zvaBtnPrimary zvaInlineIconButton"/>
+                        </HBox>
+                    </HBox>
+                </VBox>
+            </VBox>
+
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalFooter"
+                type="XML"/>
+        </content>
+    </Page>
+</mvc:View>

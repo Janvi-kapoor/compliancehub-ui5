@@ -1,0 +1,632 @@
+sap.ui.define([
+    "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
+    "sap/m/MessageBox",
+    "sap/m/MessageToast"
+], (Controller, JSONModel, MessageBox, MessageToast) => {
+    "use strict";
+
+    const ASSESSMENT_DURATION_SECONDS = 10 * 60;
+    const QUESTION_COUNT = 10;
+
+    function escapeODataLiteral(sValue) {
+        return String(sValue || "").replace(/'/g, "''");
+    }
+
+    function toSentenceCase(sValue) {
+        return String(sValue || "")
+            .toLowerCase()
+            .replace(/\bsap\b/gi, "SAP")
+            .replace(/^(\s*.)/, (sFirstCharacter) => sFirstCharacter.toUpperCase());
+    }
+
+    function shuffle(aItems) {
+        const aShuffled = aItems.slice();
+        for (let iIndex = aShuffled.length - 1; iIndex > 0; iIndex -= 1) {
+            const iRandomIndex = Math.floor(Math.random() * (iIndex + 1));
+            [aShuffled[iIndex], aShuffled[iRandomIndex]] =
+                [aShuffled[iRandomIndex], aShuffled[iIndex]];
+        }
+        return aShuffled;
+    }
+
+    function formatTime(iSeconds) {
+        const iMinutes = Math.floor(iSeconds / 60);
+        const iRemainingSeconds = iSeconds % 60;
+        return String(iMinutes).padStart(2, "0") + ":" +
+            String(iRemainingSeconds).padStart(2, "0");
+    }
+
+    return Controller.extend("com.va.zvaadmindash.controller.Assessment", {
+        onInit() {
+            this.getView().setModel(new JSONModel({
+                loading: false,
+                error: "",
+                questionsLoaded: false,
+                policyId: "",
+                policyTitle: "",
+                policyPillText: "",
+                questions: [],
+                currentQuestion: null,
+                currentQuestionIndex: 0,
+                questionNumber: 1,
+                steps: [],
+                answers: {},
+                answeredCount: 0,
+                progressPercent: 0,
+                isLastQuestion: false,
+                canGoPrevious: false,
+                timeRemaining: "10:00",
+                secondsRemaining: ASSESSMENT_DURATION_SECONDS,
+                isTimeLow: false,
+                expired: false,
+                submitting: false,
+                blocked: false,
+                blockedMessage: ""
+            }), "quiz");
+
+            const oAppModel = this.getOwnerComponent().getModel("app");
+            if (oAppModel) {
+                this.getView().setModel(oAppModel, "app");
+            }
+
+            this._router = this.getOwnerComponent().getRouter();
+            this._route = this._router.getRoute("RouteAssessment");
+            this._route.attachPatternMatched(this._onRouteMatched, this);
+        },
+
+        onExit() {
+            if (this._route) {
+                this._route.detachPatternMatched(this._onRouteMatched, this);
+            }
+            this._clearTimer();
+            this._removeNavigationGuards();
+            this._destroyBindings();
+            this._correctAnswers = null;
+        },
+
+        onAfterRendering() {
+            if (!this._initialScrollDone) {
+                this._scrollToTop();
+                this._initialScrollDone = true;
+            }
+        },
+
+        _scrollToTop() {
+            const oPage = this.byId("page");
+            if (oPage) {
+                oPage.scrollTo(0, 0);
+            }
+            window.scrollTo(0, 0);
+        },
+
+        _onRouteMatched(oEvent) {
+            this._scrollToTop();
+            const oAppModel = this.getOwnerComponent().getModel("app");
+            const sVendorId = oAppModel && oAppModel.getProperty("/vendorId");
+            const sPolicyId = oEvent.getParameter("arguments").policyId;
+
+            if (!sVendorId || oAppModel.getProperty("/screen") !== "vendor") {
+                this._router.navTo("RouteLogin", {}, true);
+                return;
+            }
+
+            this.getView().setModel(oAppModel, "app");
+            this._loadAssessment(sPolicyId);
+        },
+
+        _destroyBindings() {
+            (this._bindings || []).forEach((oBinding) => oBinding.destroy());
+            this._bindings = [];
+        },
+
+        async _loadAssessment(sPolicyId) {
+            this._clearTimer();
+            this._removeNavigationGuards();
+            this._destroyBindings();
+            this._correctAnswers = null;
+            const oQuiz = this.getView().getModel("quiz");
+            const oModel = this.getView().getModel();
+            const iRequestId = (this._requestId || 0) + 1;
+            this._requestId = iRequestId;
+
+            oQuiz.setData({
+                loading: true,
+                error: "",
+                questionsLoaded: false,
+                policyId: sPolicyId,
+                policyTitle: "",
+                policyPillText: "Policy ID: " + sPolicyId,
+                questions: [],
+                currentQuestion: null,
+                currentQuestionIndex: 0,
+                questionNumber: 1,
+                steps: [],
+                answers: {},
+                answeredCount: 0,
+                progressPercent: 0,
+                isLastQuestion: false,
+                canGoPrevious: false,
+                timeRemaining: formatTime(ASSESSMENT_DURATION_SECONDS),
+                secondsRemaining: ASSESSMENT_DURATION_SECONDS,
+                isTimeLow: false,
+                expired: false,
+                submitting: false,
+                blocked: false,
+                blockedMessage: ""
+            });
+
+            if (!oModel) {
+                oQuiz.setProperty("/error", "The SAP OData service is not available. Return to the portal and try again.");
+                oQuiz.setProperty("/loading", false);
+                return;
+            }
+
+            const sPolicyKey = escapeODataLiteral(sPolicyId);
+            const sVendorKey = escapeODataLiteral(
+                this.getOwnerComponent().getModel("app").getProperty("/vendorId")
+            );
+            const oEvaluationsBinding = oModel.bindList(
+                "/Evaluations",
+                undefined,
+                undefined,
+                undefined,
+                {
+                    $select: "VendorId,PolicyId,AttemptNo,ResultStatus",
+                    $filter: "VendorId eq '" + sVendorKey +
+                        "' and PolicyId eq '" + sPolicyKey + "'"
+                }
+            );
+            this._bindings = [oEvaluationsBinding];
+
+            try {
+                const aEvaluationContexts = await oEvaluationsBinding.requestContexts(0, 1000);
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
+                const aEvaluations = aEvaluationContexts.map((oContext) => oContext.getObject());
+                const bAlreadyPassed = aEvaluations.some((oEvaluation) =>
+                    String(oEvaluation.ResultStatus || "").toUpperCase() === "PASS"
+                );
+                if (bAlreadyPassed || aEvaluations.length >= 3) {
+                    oQuiz.setProperty(
+                        "/blockedMessage",
+                        bAlreadyPassed
+                            ? "You have already passed this policy."
+                            : "Blocked - Review required. Please contact the compliance team."
+                    );
+                    oQuiz.setProperty("/blocked", true);
+                    return;
+                }
+
+                const oPolicyBinding = oModel.bindContext(
+                    "/Policies('" + sPolicyKey + "')",
+                    undefined,
+                    { $select: "PolicyId,PolicyTitle" }
+                );
+                const oQuestionBinding = oModel.bindList(
+                    "/Questions",
+                    undefined,
+                    undefined,
+                    undefined,
+                    {
+                        $select: "PolicyId,QuesUuid,QuestionText,OptA,OptB,OptC,OptD,CorrectOpt",
+                        $filter: "PolicyId eq '" + sPolicyKey + "'"
+                    }
+                );
+                this._bindings.push(oPolicyBinding, oQuestionBinding);
+                const [oPolicy, aQuestionContexts] = await Promise.all([
+                    oPolicyBinding.requestObject(),
+                    oQuestionBinding.requestContexts(0, 1000)
+                ]);
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
+                if (!oPolicy) {
+                    throw new Error("The requested policy was not found.");
+                }
+
+                this._correctAnswers = {};
+                const aRandomized = shuffle(aQuestionContexts.map((oContext) => {
+                    const oQuestion = oContext.getObject();
+                    const aOptionKeys = ["A", "B", "C", "D"];
+                    const aOptionValues = [
+                        oQuestion.OptA,
+                        oQuestion.OptB,
+                        oQuestion.OptC,
+                        oQuestion.OptD
+                    ];
+                    this._correctAnswers[String(oQuestion.QuesUuid)] =
+                        String(oQuestion.CorrectOpt || "").trim().toUpperCase();
+                    return {
+                        id: String(oQuestion.QuesUuid),
+                        text: oQuestion.QuestionText || "",
+                        options: aOptionKeys.map((sKey, iIndex) => {
+                            const sText = aOptionValues[iIndex] || "";
+                            return {
+                                key: sKey,
+                                label: sKey + ")",
+                                text: sText,
+                                accessibleText: sKey + ") " + sText,
+                                selected: false
+                            };
+                        })
+                    };
+                })).slice(0, QUESTION_COUNT);
+
+                if (aRandomized.length !== QUESTION_COUNT) {
+                    throw new Error(
+                        "This policy has " + aRandomized.length +
+                        " available questions. A 10-question assessment cannot be started."
+                    );
+                }
+
+                oQuiz.setProperty("/policyTitle", oPolicy.PolicyTitle || "");
+                oQuiz.setProperty(
+                    "/policyPillText",
+                    "Policy ID: " + sPolicyId + " · " + toSentenceCase(oPolicy.PolicyTitle || "")
+                );
+                oQuiz.setProperty("/questions", aRandomized);
+                oQuiz.setProperty("/steps", aRandomized.map((oQuestion, iIndex) => ({
+                    number: iIndex + 1,
+                    index: iIndex,
+                    questionId: oQuestion.id,
+                    current: false,
+                    answered: false
+                })));
+                oQuiz.setProperty("/questionsLoaded", true);
+                this._showQuestion(0);
+                this._startTimer();
+                this._installNavigationGuards();
+            } catch (oError) {
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
+                const iStatus = oError && (oError.status ||
+                    (oError.response && oError.response.statusCode));
+                const sError = oError && oError.message ? oError.message : String(oError);
+                const bAuthenticationRequired = iStatus === 401 || iStatus === 403 ||
+                    /unauthorized|forbidden|authentication|\b401\b|\b403\b/i.test(sError);
+                const bAvailabilityError = /not found|available questions|cannot be started/i.test(sError);
+                oQuiz.setProperty(
+                    "/error",
+                    bAuthenticationRequired
+                        ? "The SAP backend requires authentication to load this assessment."
+                        : bAvailabilityError
+                            ? sError
+                            : "Questions could not be loaded from SAP. Check your connection and try again."
+                );
+            } finally {
+                if (iRequestId === this._requestId) {
+                    oQuiz.setProperty("/loading", false);
+                    this._destroyBindings();
+                }
+            }
+        },
+
+        _showQuestion(iQuestionIndex) {
+            const oQuiz = this.getView().getModel("quiz");
+            const aQuestions = oQuiz.getProperty("/questions") || [];
+            if (iQuestionIndex < 0 || iQuestionIndex >= aQuestions.length) {
+                return;
+            }
+
+            const aAnswers = oQuiz.getProperty("/answers") || {};
+            const aUpdatedQuestions = aQuestions.map((oQuestion) => {
+                const sSelectedOption = aAnswers[oQuestion.id];
+                return {
+                    ...oQuestion,
+                    options: oQuestion.options.map((oOption) => ({
+                        ...oOption,
+                        selected: oOption.key === sSelectedOption
+                    }))
+                };
+            });
+            const aSteps = aUpdatedQuestions.map((oQuestion, iIndex) => ({
+                number: iIndex + 1,
+                index: iIndex,
+                questionId: oQuestion.id,
+                current: iIndex === iQuestionIndex,
+                answered: Boolean(aAnswers[oQuestion.id])
+            }));
+
+            oQuiz.setProperty("/questions", aUpdatedQuestions);
+            oQuiz.setProperty("/steps", aSteps);
+            oQuiz.setProperty("/currentQuestion", aUpdatedQuestions[iQuestionIndex]);
+            oQuiz.setProperty("/currentQuestionIndex", iQuestionIndex);
+            oQuiz.setProperty("/questionNumber", iQuestionIndex + 1);
+            oQuiz.setProperty("/answeredCount", Object.keys(aAnswers).length);
+            oQuiz.setProperty("/progressPercent", Math.round((iQuestionIndex + 1) * 100 / QUESTION_COUNT));
+            oQuiz.setProperty("/isLastQuestion", iQuestionIndex === QUESTION_COUNT - 1);
+            oQuiz.setProperty("/canGoPrevious", iQuestionIndex > 0);
+        },
+
+        _saveAnswer(sQuestionId, sOptionKey) {
+            const oQuiz = this.getView().getModel("quiz");
+            if (oQuiz.getProperty("/expired") || oQuiz.getProperty("/submitting") ||
+                !sQuestionId || !/^[A-D]$/.test(sOptionKey)) {
+                return;
+            }
+            const aAnswers = { ...(oQuiz.getProperty("/answers") || {}) };
+            aAnswers[sQuestionId] = sOptionKey;
+            oQuiz.setProperty("/answers", aAnswers);
+            this._showQuestion(oQuiz.getProperty("/currentQuestionIndex"));
+        },
+
+        onSelectOption(oEvent) {
+            const oContext = oEvent.getSource().getBindingContext("quiz");
+            const oOption = oContext && oContext.getObject();
+            const oQuestion = this.getView().getModel("quiz").getProperty("/currentQuestion");
+            if (oOption && oQuestion) {
+                this._saveAnswer(oQuestion.id, oOption.key);
+            }
+        },
+
+        onPreviousQuestion() {
+            const oQuiz = this.getView().getModel("quiz");
+            if (oQuiz.getProperty("/expired") || oQuiz.getProperty("/submitting")) {
+                return;
+            }
+            this._showQuestion(oQuiz.getProperty("/currentQuestionIndex") - 1);
+        },
+
+        onNextQuestion() {
+            const oQuiz = this.getView().getModel("quiz");
+            if (oQuiz.getProperty("/expired") || oQuiz.getProperty("/submitting")) {
+                return;
+            }
+            if (oQuiz.getProperty("/isLastQuestion")) {
+                this._confirmSubmit();
+                return;
+            }
+            this._showQuestion(oQuiz.getProperty("/currentQuestionIndex") + 1);
+        },
+
+        onStepDotPress(oEvent) {
+            const oContext = oEvent.getSource().getBindingContext("quiz");
+            const oQuiz = this.getView().getModel("quiz");
+            if (!oContext || oQuiz.getProperty("/expired") || oQuiz.getProperty("/submitting")) {
+                return;
+            }
+            this._showQuestion(oContext.getProperty("index"));
+        },
+
+        _confirmSubmit() {
+            const oQuiz = this.getView().getModel("quiz");
+            if (oQuiz.getProperty("/submitting") || oQuiz.getProperty("/blocked")) {
+                return;
+            }
+            const iUnanswered = QUESTION_COUNT - oQuiz.getProperty("/answeredCount");
+            MessageBox.confirm(
+                "You have " + iUnanswered + " unanswered question" +
+                    (iUnanswered === 1 ? "" : "s") + ". Submit this assessment?",
+                {
+                    title: "Confirm submission",
+                    actions: ["Review Answers", "Submit Assessment"],
+                    emphasizedAction: "Submit Assessment",
+                    styleClass: "zvaConfirmModal",
+                    onClose: (sAction) => {
+                        if (sAction === "Submit Assessment") {
+                            this._submitEvaluation(false);
+                        }
+                    }
+                }
+            );
+        },
+
+        onSubmitAssessment() {
+            if (this.getView().getModel("quiz").getProperty("/expired")) {
+                this._submitEvaluation(true);
+                return;
+            }
+            this._confirmSubmit();
+        },
+
+        async _submitEvaluation(bTimedOut) {
+            const oQuiz = this.getView().getModel("quiz");
+            if (oQuiz.getProperty("/submitting") || oQuiz.getProperty("/blocked")) {
+                return;
+            }
+            if (bTimedOut) {
+                oQuiz.setProperty("/expired", true);
+                this._clearTimer();
+            }
+
+            const oAppModel = this.getOwnerComponent().getModel("app");
+            const sVendorId = oAppModel.getProperty("/vendorId");
+            const sPolicyId = oQuiz.getProperty("/policyId");
+            const aQuestions = oQuiz.getProperty("/questions") || [];
+            const mAnswers = oQuiz.getProperty("/answers") || {};
+            const mCorrectAnswers = this._correctAnswers || {};
+            oQuiz.setProperty("/submitting", true);
+            // TODO: move scoring to a RAP action.
+            const iScore = aQuestions.reduce((iTotal, oQuestion) =>
+                iTotal + (mAnswers[oQuestion.id] &&
+                    mAnswers[oQuestion.id] === mCorrectAnswers[oQuestion.id] ? 1 : 0), 0);
+
+            let oEvaluationBinding;
+            try {
+                const oModel = this.getView().getModel();
+                if (!oModel) {
+                    throw new Error("The SAP OData service is not available.");
+                }
+
+                oEvaluationBinding = oModel.bindList("/Evaluations");
+                const oEvaluationContext = oEvaluationBinding.create({
+                    VendorId: sVendorId,
+                    PolicyId: sPolicyId,
+                    Score: iScore,
+                    TotalQues: aQuestions.length
+                });
+                await oEvaluationContext.created();
+
+                const sEvalUuid = oEvaluationContext.getProperty("EvalUuid");
+                if (!sEvalUuid) {
+                    throw new Error("The backend did not return an evaluation ID.");
+                }
+
+                this._clearTimer();
+                this._allowExit = true;
+                this._removeNavigationGuards();
+                this._router.navTo("RouteResult", { evalId: sEvalUuid }, true);
+            } catch (oError) {
+                const sMessage = oError && oError.message ? oError.message : String(oError);
+                MessageBox.error(sMessage, {
+                    styleClass: "zvaExitConfirm"
+                });
+            } finally {
+                if (oEvaluationBinding) {
+                    oEvaluationBinding.destroy();
+                }
+                oQuiz.setProperty("/submitting", false);
+            }
+        },
+
+        _startTimer() {
+            this._clearTimer();
+            this._expiresAt = Date.now() + ASSESSMENT_DURATION_SECONDS * 1000;
+            this._updateTimer();
+            this._timerId = window.setInterval(() => this._updateTimer(), 1000);
+        },
+
+        _updateTimer() {
+            const iSecondsRemaining = Math.max(0, Math.ceil((this._expiresAt - Date.now()) / 1000));
+            const oQuiz = this.getView().getModel("quiz");
+            oQuiz.setProperty("/secondsRemaining", iSecondsRemaining);
+            oQuiz.setProperty("/timeRemaining", formatTime(iSecondsRemaining));
+            oQuiz.setProperty("/isTimeLow", iSecondsRemaining < 60);
+            if (iSecondsRemaining === 0) {
+                oQuiz.setProperty("/expired", true);
+                this._clearTimer();
+                if (!oQuiz.getProperty("/submitting")) {
+                    this._submitEvaluation(true);
+                }
+            }
+        },
+
+        _clearTimer() {
+            if (this._timerId) {
+                window.clearInterval(this._timerId);
+                this._timerId = null;
+            }
+        },
+
+        _installNavigationGuards() {
+            this._removeNavigationGuards();
+            this._guardedUrl = window.location.pathname + window.location.search + window.location.hash;
+            this._allowExit = false;
+            this._guardDialogOpen = false;
+
+            this._onPopState = () => {
+                if (this._allowExit || this._guardDialogOpen) {
+                    return;
+                }
+                window.history.pushState({ assessmentGuard: true }, "", this._guardedUrl);
+                if (this.getView().getModel("quiz").getProperty("/submitting")) {
+                    return;
+                }
+                this._confirmLeaveAssessment();
+            };
+            this._onBeforeUnload = (oEvent) => {
+                oEvent.preventDefault();
+                oEvent.returnValue = "";
+                return "";
+            };
+
+            window.history.pushState({ assessmentGuard: true }, "", this._guardedUrl);
+            window.addEventListener("popstate", this._onPopState);
+            window.addEventListener("beforeunload", this._onBeforeUnload);
+        },
+
+        _removeNavigationGuards() {
+            if (this._onPopState) {
+                window.removeEventListener("popstate", this._onPopState);
+                this._onPopState = null;
+            }
+            if (this._onBeforeUnload) {
+                window.removeEventListener("beforeunload", this._onBeforeUnload);
+                this._onBeforeUnload = null;
+            }
+        },
+
+        _leaveForPolicyReader() {
+            const oQuiz = this.getView().getModel("quiz");
+            if (oQuiz.getProperty("/submitting")) {
+                return;
+            }
+            this._allowExit = true;
+            this._clearTimer();
+            this._removeNavigationGuards();
+            this._router.navTo("RoutePolicyReader", {
+                policyId: oQuiz.getProperty("/policyId")
+            }, true);
+        },
+
+        _confirmLeaveAssessment() {
+            const oQuiz = this.getView().getModel("quiz");
+            if (oQuiz.getProperty("/submitting") || this._guardDialogOpen) {
+                return;
+            }
+            this._guardDialogOpen = true;
+            MessageBox.confirm(
+                "Leave the assessment? Your current answers will not be submitted.",
+                {
+                    title: "Exit Assessment",
+                    actions: ["Stay", "Leave Assessment"],
+                    emphasizedAction: "Leave Assessment",
+                    styleClass: "zvaExitConfirm",
+                    onClose: (sAction) => {
+                        this._guardDialogOpen = false;
+                        if (sAction === "Leave Assessment") {
+                            this._leaveForPolicyReader();
+                        }
+                    }
+                }
+            );
+        },
+
+        onExitAssessment() {
+            this._confirmLeaveAssessment();
+        },
+
+        onBackToPolicies() {
+            this._clearTimer();
+            this._removeNavigationGuards();
+            this._router.navTo("RouteView1", {}, true);
+        },
+
+        onLogout() {
+            if (this.getView().getModel("quiz").getProperty("/submitting")) {
+                MessageToast.show("Please wait for the assessment submission to finish.");
+                return;
+            }
+            MessageBox.confirm("Log out and leave this assessment?", {
+                title: "Confirm Logout",
+                actions: ["Stay", "Log Out"],
+                emphasizedAction: "Log Out",
+                styleClass: "zvaConfirmModal",
+                onClose: (sAction) => {
+                    if (sAction !== "Log Out") {
+                        return;
+                    }
+                    const oAppModel = this.getOwnerComponent().getModel("app");
+                    if (oAppModel) {
+                        oAppModel.setProperty("/screen", "login");
+                        oAppModel.setProperty("/vendorId", "");
+                        oAppModel.setProperty("/vendorInitial", "");
+                        oAppModel.setProperty("/userLabel", "");
+                        oAppModel.setProperty("/headerSubtitle", "Vendor Governance Portal");
+                        oAppModel.setProperty("/policies", []);
+                        oAppModel.setProperty("/policyCount", 0);
+                        oAppModel.setProperty("/hasPolicies", false);
+                    }
+                    this._allowExit = true;
+                    this._clearTimer();
+                    this._removeNavigationGuards();
+                    MessageToast.show("You have been logged out.");
+                    this._router.navTo("RouteLogin", {}, true);
+                }
+            });
+        }
+    });
+});

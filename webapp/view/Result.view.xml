@@ -1,0 +1,101 @@
+<mvc:View controllerName="com.va.zvaadmindash.controller.Result"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Page id="page" showHeader="false" enableScrolling="true" class="zvaPage">
+        <content>
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalHeader"
+                type="XML"/>
+
+            <VBox class="vaResultPage">
+                <VBox visible="{result>/loading}" class="vaResultSkeletonCard">
+                    <Text text="" class="vaResultSkeleton vaResultSkeletonEyebrow"/>
+                    <Text text="" class="vaResultSkeleton vaResultSkeletonTitle"/>
+                    <Text text="" class="vaResultSkeleton vaResultSkeletonRing"/>
+                    <Text text="" class="vaResultSkeleton vaResultSkeletonDetails"/>
+                    <Text text="" class="vaResultSkeleton vaResultSkeletonMessage"/>
+                </VBox>
+
+                <VBox visible="{= ${result>/error} !== '' }" class="vaResultErrorCard">
+                    <Text text="Assessment result unavailable" class="vaResultErrorTitle"/>
+                    <Text text="{result>/error}" class="vaResultErrorText"/>
+                    <HBox alignItems="Center" justifyContent="Center" class="vaResultActions">
+                        <Button text="{result>/backActionText}" type="Transparent" press=".onBackToPolicies"
+                            class="vaBackButton zvaBtnSecondary"/>
+                        <core:HTML content="{app>/icons/arrowLeft}" sanitizeContent="false"
+                            class="vaBackIcon zvaIcon"/>
+                    </HBox>
+                </VBox>
+
+                <VBox visible="{result>/resultLoaded}" class="vaResultCard">
+                    <Text text="ASSESSMENT RESULT" class="vaResultEyebrow"/>
+                    <Title text="{result>/policyTitle}" level="H1" class="vaResultPolicyTitle"/>
+
+                    <core:HTML content="{result>/scoreRingSvg}" sanitizeContent="false"
+                        class="vaResultScoreRing"/>
+
+                    <HBox visible="{= ${result>/resultStatus} === 'PASS' }"
+                        alignItems="Center" justifyContent="Center" class="vaResultStatusWrap">
+                        <Text text="PASS" class="vaResultStatusPill vaResultPassPill"/>
+                    </HBox>
+                    <HBox visible="{= ${result>/resultStatus} === 'FAIL' }"
+                        alignItems="Center" justifyContent="Center" class="vaResultStatusWrap">
+                        <Text text="FAIL" class="vaResultStatusPill vaResultFailPill"/>
+                    </HBox>
+
+                    <HBox class="vaResultDetails">
+                        <VBox class="vaResultDetailCell">
+                            <Text text="Vendor" class="vaResultDetailLabel"/>
+                            <Text text="{result>/vendorName} ({result>/vendorId})"
+                                class="vaResultDetailValue"/>
+                        </VBox>
+                        <VBox class="vaResultDetailCell">
+                            <Text text="Attempt" class="vaResultDetailLabel"/>
+                            <Text text="{result>/attemptNo} of 3" class="vaResultDetailValue"/>
+                        </VBox>
+                        <VBox class="vaResultDetailCell">
+                            <Text text="Submitted" class="vaResultDetailLabel"/>
+                            <Text text="{result>/submittedAt}" class="vaResultDetailValue"/>
+                        </VBox>
+                        <VBox class="vaResultDetailCell">
+                            <Text text="Reference ID" class="vaResultDetailLabel"/>
+                            <Text text="{result>/referenceId}" class="vaResultDetailValue"/>
+                        </VBox>
+                    </HBox>
+
+                    <HBox visible="{= ${result>/resultStatus} === 'PASS' }"
+                        alignItems="Center" justifyContent="Center" class="vaResultMessage vaResultPassMessage">
+                        <Text text="{result>/resultMessage}" class="vaResultMessageText"/>
+                    </HBox>
+                    <HBox visible="{= ${result>/resultStatus} === 'FAIL' }"
+                        alignItems="Center" justifyContent="Center" class="vaResultMessage vaResultFailMessage">
+                        <Text text="{result>/resultMessage}" class="vaResultMessageText"/>
+                    </HBox>
+
+                    <Text text="Your result has been saved and shared with the compliance team."
+                        class="vaResultSavedNote"/>
+
+                    <HBox alignItems="Center" justifyContent="Center" wrap="Wrap"
+                        class="vaResultActions">
+                        <HBox alignItems="Center" justifyContent="Center" class="vaResultBackWrap">
+                            <Button text="{result>/backActionText}" type="Transparent" press=".onBackToPolicies"
+                                class="vaBackButton zvaBtnSecondary"/>
+                            <core:HTML content="{app>/icons/arrowLeft}" sanitizeContent="false"
+                                class="vaBackIcon zvaIcon"/>
+                        </HBox>
+                        <HBox visible="{result>/canRetry}" alignItems="Center"
+                            justifyContent="Center" class="vaResultRetryWrap">
+                            <Button text="Read Policy Again" type="Transparent" press=".onReadPolicyAgain"
+                                class="vaResultRetryButton zvaBtnPrimary"/>
+                            <core:HTML content="{app>/icons/arrowRight}" sanitizeContent="false"
+                                class="vaResultRetryIcon zvaIcon"/>
+                        </HBox>
+                    </HBox>
+                </VBox>
+            </VBox>
+
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalFooter"
+                type="XML"/>
+        </content>
+    </Page>
+</mvc:View>

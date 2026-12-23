@@ -1,0 +1,180 @@
+{
+  "_version": "1.60.0",
+  "sap.app": {
+    "id": "com.va.zvaadmindash",
+    "type": "application",
+    "i18n": "i18n/i18n.properties",
+    "applicationVersion": {
+      "version": "0.0.1"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "resources": "resources.json",
+    "sourceTemplate": {
+      "id": "@sap/generator-fiori:basic",
+      "version": "1.34.0",
+      "toolsId": "cab353c9-ce11-4142-b194-b1fc0c52f10d"
+    },
+    "dataSources": {
+      "mainService": {
+        "uri": "/sap/opu/odata4/sap/zui_va_compliance_o4/srvd/sap/zui_va_compliance/0001/",
+        "type": "OData",
+        "settings": {
+          "annotations": [],
+          "localUri": "localService/mainService/metadata.xml",
+          "odataVersion": "4.0"
+        }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "icons": {
+      "icon": "",
+      "favIcon": "",
+      "phone": "",
+      "phone@2": "",
+      "tablet": "",
+      "tablet@2": ""
+    },
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "flexEnabled": true,
+    "dependencies": {
+      "minUI5Version": "1.120.23",
+      "libs": {
+        "sap.m": {},
+        "sap.ui.core": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "com.va.zvaadmindash.i18n.i18n"
+        }
+      },
+      "": {
+        "dataSource": "mainService",
+        "preload": true,
+        "settings": {
+          "operationMode": "Server",
+          "autoExpandSelect": true,
+          "earlyRequests": true
+        }
+      }
+    },
+    "resources": {
+      "css": [
+        {
+          "uri": "css/style.css"
+        }
+      ]
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "controlAggregation": "pages",
+        "controlId": "app",
+        "clearControlAggregation": true,
+        "transition": "fade",
+        "type": "View",
+        "viewType": "XML",
+        "path": "com.va.zvaadmindash.view",
+        "async": true,
+        "viewPath": "com.va.zvaadmindash.view"
+      },
+      "routes": [
+        {
+          "name": "RoutePolicyReader",
+          "pattern": "policy/{policyId}",
+          "target": [
+            "TargetPolicyReader"
+          ]
+        },
+        {
+          "name": "RouteAssessment",
+          "pattern": "assessment/{policyId}",
+          "target": [
+            "TargetAssessment"
+          ]
+        },
+        {
+          "name": "RouteResult",
+          "pattern": "result/{evalId}",
+          "target": [
+            "TargetResult"
+          ]
+        },
+        {
+          "name": "RouteAdmin",
+          "pattern": "admin",
+          "target": [
+            "TargetAdminDash"
+          ]
+        },
+        {
+          "name": "RouteView1",
+          "pattern": "home",
+          "target": [
+            "TargetView1"
+          ]
+        },
+        {
+          "name": "RouteLogin",
+          "pattern": ":?query:",
+          "target": [
+            "TargetLogin"
+          ]
+        }
+      ],
+      "targets": {
+        "TargetLogin": {
+          "id": "Login",
+          "name": "Login",
+          "clearControlAggregation": true
+        },
+        "TargetPolicyReader": {
+          "id": "PolicyReader",
+          "name": "PolicyReader",
+          "clearControlAggregation": true
+        },
+        "TargetAssessment": {
+          "id": "Assessment",
+          "name": "Assessment",
+          "clearControlAggregation": true
+        },
+        "TargetResult": {
+          "id": "Result",
+          "name": "Result",
+          "clearControlAggregation": true
+        },
+        "TargetAdminDash": {
+          "id": "AdminDash",
+          "name": "AdminDash",
+          "clearControlAggregation": true
+        },
+        "TargetView1": {
+          "id": "View1",
+          "name": "View1",
+          "clearControlAggregation": true
+        }
+      }
+    },
+    "rootView": {
+      "viewName": "com.va.zvaadmindash.view.App",
+      "type": "XML",
+      "id": "App",
+      "async": true
+    }
+  }
+}

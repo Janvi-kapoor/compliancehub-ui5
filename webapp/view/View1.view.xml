@@ -1,0 +1,185 @@
+<mvc:View controllerName="com.va.zvaadmindash.controller.View1"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Page id="page" showHeader="false" enableScrolling="true" class="zvaPage">
+        <content>
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalHeader"
+                type="XML"/>
+
+            <VBox class="vaHomeBody">
+            <VBox visible="{= ${app>/screen} === 'vendor' }" class="vaVendorPage">
+                <HBox alignItems="Center" justifyContent="SpaceBetween" class="vaWelcomeBanner">
+                    <VBox class="vaWelcomeCopy">
+                        <Text text="VENDOR WORKSPACE" class="vaEyebrow vaBannerEyebrow"/>
+                        <Title text="Welcome, {app>/vendorName}" level="H1" class="vaWelcomeTitle"/>
+                        <Text text="Review your assigned compliance policies and complete your assessments."
+                            class="vaWelcomeSubtitle"/>
+                    </VBox>
+                    <HBox alignItems="Center" class="vaActiveCount">
+                        <core:HTML content="{app>/icons/document}" sanitizeContent="false"
+                            class="vaActiveCountIcon zvaIcon"/>
+                        <Text text="{app>/policyCount}" class="vaActiveCountNumber"/>
+                        <Text text="Active Policies" class="vaActiveCountLabel"/>
+                    </HBox>
+                </HBox>
+
+                <VBox class="vaVendorHistorySection">
+                    <HBox alignItems="End" justifyContent="SpaceBetween"
+                        class="vaVendorHistoryHeading">
+                        <VBox>
+                            <Title text="Your assessment history" level="H2" class="vaSectionTitle"/>
+                            <Text text="Open any saved attempt to review its result."
+                                class="vaSectionSubtitle"/>
+                        </VBox>
+                        <Button text="Refresh history" type="Transparent"
+                            enabled="{= !${app>/vendorHistoryLoading} }"
+                            press=".onRetryVendorHistory" class="vaRetryButton"/>
+                    </HBox>
+
+                    <VBox visible="{app>/vendorHistoryLoading}" class="vaHistoryLoading">
+                        <Text text="Loading your saved assessments from SAP..."
+                            class="vaHistoryStateText"/>
+                    </VBox>
+                    <MessageStrip text="{app>/vendorHistoryError}" type="Error" showIcon="true"
+                        visible="{= !${app>/vendorHistoryLoading} &amp;&amp; ${app>/vendorHistoryError} !== '' }"
+                        class="vaHistoryMessage"/>
+                    <VBox visible="{= !${app>/vendorHistoryLoading} &amp;&amp; ${app>/vendorHistoryError} === '' &amp;&amp; !${app>/hasVendorHistory} }"
+                        alignItems="Center" class="vaHistoryEmpty">
+                        <Text text="No saved assessments yet." class="vaHistoryStateText"/>
+                    </VBox>
+                    <VBox visible="{app>/hasVendorHistory}" items="{app>/vendorHistory}"
+                        class="vaVendorHistoryList">
+                        <items>
+                            <HBox alignItems="Center" class="vaVendorHistoryRow">
+                                <VBox class="vaVendorHistoryPolicy">
+                                    <Text text="{app>policyTitle}" class="vaVendorHistoryTitle"/>
+                                    <Text text="Policy {app>policyId} · Attempt {app>attemptNo} of 3 · {app>referenceId}"
+                                        class="vaVendorHistoryMeta"/>
+                                </VBox>
+                                <Text text="{app>scoreText}" class="vaVendorHistoryScore"/>
+                                <Text text="{app>submittedAt}" class="vaVendorHistoryDate"/>
+                                <Text text="{app>resultStatus}" class="vaVendorHistoryStatus"
+                                    wrapping="false">
+                                    <customData>
+                                        <core:CustomData key="status" value="{app>resultStatus}"
+                                            writeToDom="true"/>
+                                    </customData>
+                                </Text>
+                                <Button text="View result" type="Transparent"
+                                    press=".onOpenVendorResult" class="vaVendorHistoryAction"/>
+                            </HBox>
+                        </items>
+                    </VBox>
+                </VBox>
+
+                <VBox class="vaPolicySection">
+                    <HBox alignItems="End" justifyContent="SpaceBetween" class="vaPolicySectionHeader">
+                        <VBox>
+                            <Title text="Your assigned compliance policies" level="H2" class="vaSectionTitle"/>
+                            <Text text="Review each policy guidelines before starting your assessment."
+                                class="vaSectionSubtitle"/>
+                        </VBox>
+                    </HBox>
+
+                    <VBox visible="{app>/policiesLoading}" class="vaPolicyLoading">
+                        <HBox wrap="Wrap" class="vaPolicyGrid vaPolicySkeletonGrid">
+                            <VBox class="vaPolicySkeletonCard">
+                                <HBox alignItems="Center" class="vaSkeletonMeta">
+                                    <Text text="" class="vaSkeletonIcon"/>
+                                    <Text text="" class="vaSkeletonPill"/>
+                                    <Text text="" class="vaSkeletonTarget"/>
+                                </HBox>
+                                <Text text="" class="vaSkeletonTitle"/>
+                                <Text text="" class="vaSkeletonLine"/>
+                                <Text text="" class="vaSkeletonLine vaSkeletonLineShort"/>
+                                <Text text="" class="vaSkeletonStatus"/>
+                                <Text text="" class="vaSkeletonButton"/>
+                                <Text text="" class="vaSkeletonButton vaSkeletonButtonPrimary"/>
+                            </VBox>
+                            <VBox class="vaPolicySkeletonCard">
+                                <HBox alignItems="Center" class="vaSkeletonMeta">
+                                    <Text text="" class="vaSkeletonIcon"/>
+                                    <Text text="" class="vaSkeletonPill"/>
+                                    <Text text="" class="vaSkeletonTarget"/>
+                                </HBox>
+                                <Text text="" class="vaSkeletonTitle"/>
+                                <Text text="" class="vaSkeletonLine"/>
+                                <Text text="" class="vaSkeletonLine vaSkeletonLineShort"/>
+                                <Text text="" class="vaSkeletonStatus"/>
+                                <Text text="" class="vaSkeletonButton"/>
+                                <Text text="" class="vaSkeletonButton vaSkeletonButtonPrimary"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+
+                    <VBox visible="{= ${app>/policiesError} !== '' }" class="vaPolicyErrorState">
+                        <MessageStrip text="{app>/policiesError}" type="Error" showIcon="true"
+                            class="vaPolicyMessage"/>
+                        <Button text="Try again" type="Transparent" press=".onRetryPolicies"
+                            class="vaRetryButton"/>
+                    </VBox>
+
+                    <VBox visible="{= !${app>/policiesLoading} &amp;&amp; ${app>/policiesError} === '' &amp;&amp; !${app>/hasPolicies} }"
+                        alignItems="Center" class="vaPolicyEmptyState">
+                        <core:HTML content="{app>/icons/document}" sanitizeContent="false"
+                            class="vaEmptyIcon zvaIcon"/>
+                        <Title text="No active policies yet" level="H3" class="vaEmptyTitle"/>
+                        <Text text="There are no active policies available right now. Please check back later."
+                            class="vaStateText"/>
+                    </VBox>
+
+                    <HBox visible="{app>/hasPolicies}" wrap="Wrap" alignItems="Stretch"
+                        items="{app>/policies}" class="vaPolicyGrid">
+                        <items>
+                            <VBox class="vaPolicyCard">
+                                <VBox class="vaPolicyDetails">
+                                    <HBox alignItems="Center" justifyContent="SpaceBetween" class="vaPolicyMetaRow">
+                                        <HBox alignItems="Center" class="vaPolicyMetaLeft">
+                                            <VBox alignItems="Center" justifyContent="Center" class="vaPolicyIconBadge">
+                                                <core:HTML content="{app>PolicyIconSvg}" sanitizeContent="false"
+                                                    class="vaPolicyIcon zvaIcon"/>
+                                            </VBox>
+                                            <Text text="Policy ID: {app>PolicyId}" class="vaPolicyId"/>
+                                        </HBox>
+                                        <Text text="{app>TargetLabel}" class="vaTargetBadge"/>
+                                    </HBox>
+                                    <Title text="{path: 'app>PolicyTitle', formatter: '.formatPolicyTitle'}"
+                                        level="H3" class="vaPolicyTitle"/>
+                                    <Text text="{app>Summary}" wrapping="true" class="vaPolicySummary"/>
+                                    <HBox alignItems="Center" wrap="Wrap" class="vaPolicyStatus">
+                                        <Text text="Status:"/>
+                                        <Text text="Pending Assessment" class="vaStatusValue"/>
+                                        <Text text="·" class="vaStatusSeparator"/>
+                                        <Text text="Time Limit:"/>
+                                        <Text text="10 Mins" class="vaStatusValue"/>
+                                    </HBox>
+                                </VBox>
+                                <VBox class="vaPolicyActions">
+                                    <HBox alignItems="Center" justifyContent="Center" class="vaButtonWrap">
+                                        <Button text="Read Policy Guidelines" type="Transparent" width="100%"
+                                            press=".onReadPolicy" class="vaReadPolicyAction"/>
+                                        <core:HTML content="{app>ReadIconSvg}" sanitizeContent="false"
+                                            class="vaButtonSvg vaBookSvg zvaIcon"/>
+                                    </HBox>
+                                    <HBox alignItems="Center" justifyContent="Center" class="vaButtonWrap">
+                                        <Button text="Start Assessment" type="Transparent" width="100%"
+                                            press=".onStartAssessment" class="vaStartAssessmentAction"/>
+                                        <core:HTML content="{app>TimerIconSvg}" sanitizeContent="false"
+                                            class="vaButtonSvg vaTimerSvg zvaIcon"/>
+                                    </HBox>
+                                </VBox>
+                            </VBox>
+                        </items>
+                    </HBox>
+                </VBox>
+
+            </VBox>
+
+            </VBox>
+
+            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalFooter"
+                type="XML"/>
+        </content>
+    </Page>
+</mvc:View>

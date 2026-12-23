@@ -1,0 +1,691 @@
+sap.ui.define([
+    "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
+    "sap/m/MessageBox",
+    "sap/m/MessageToast"
+], (Controller, JSONModel, MessageBox, MessageToast) => {
+    "use strict";
+
+    const SVG_ICONS = {
+        shieldCheck: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' aria-hidden='true'><path d='M12 2.5 20 5.7v5.7c0 5-3.4 8.5-8 10.1-4.6-1.6-8-5.1-8-10.1V5.7L12 2.5Z' fill='none' stroke='#1d4ed8' stroke-width='1.7' stroke-linejoin='round'/><path d='m8.2 11.9 2.5 2.5 5.2-5.4' fill='none' stroke='#1d4ed8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+        document: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' aria-hidden='true'><path d='M6 2.8h8l4.3 4.3v14.1H6z' fill='none' stroke='#1d4ed8' stroke-width='1.7' stroke-linejoin='round'/><path d='M14 3v4.6h4.2M9 12h6.2M9 15.5h6.2' fill='none' stroke='#1d4ed8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+        truckShield: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' aria-hidden='true'><path d='M2.5 6.5h11v10h-11zM13.5 10h4l4 4v2.5h-8z' fill='none' stroke='#1d4ed8' stroke-width='1.6' stroke-linejoin='round'/><circle cx='6.5' cy='18' r='1.8' fill='#eff6ff' stroke='#1d4ed8' stroke-width='1.5'/><circle cx='18' cy='18' r='1.8' fill='#eff6ff' stroke='#1d4ed8' stroke-width='1.5'/><path d='m18 8 .5.3 2.1.8v1.6c0 1.6-1 2.8-2.6 3.6-1.5-.8-2.5-2-2.5-3.6V9.1l2.5-1.1Z' fill='#eff6ff' stroke='#1d4ed8' stroke-width='1.2' stroke-linejoin='round'/></svg>",
+        bookOpen: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><path d='M12 6.2c-2.1-2-5.1-2.4-8.3-1.6v13.8c3.2-.8 6.2-.4 8.3 1.6 2.1-2 5.1-2.4 8.3-1.6V4.6c-3.2-.8-6.2-.4-8.3 1.6Z' fill='none' stroke='#1d4ed8' stroke-width='1.7' stroke-linejoin='round'/><path d='M12 6.2V20M6.5 8.2c1.4-.2 2.7 0 3.8.6M17.5 8.2c-1.4-.2-2.7 0-3.8.6' fill='none' stroke='#1d4ed8' stroke-width='1.5' stroke-linecap='round'/></svg>",
+        eye: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><path d='M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z' fill='none' stroke='#1d4ed8' stroke-width='1.7' stroke-linejoin='round'/><circle cx='12' cy='12' r='2.8' fill='none' stroke='#1d4ed8' stroke-width='1.7'/></svg>",
+        timer: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='20' height='20' aria-hidden='true'><circle cx='12' cy='13' r='8.2' fill='none' stroke='#fff' stroke-width='1.8'/><path d='M9 2.8h6M12 4.8v2M17.8 7.2l1.4-1.4M12 8.5V13l3 1.8' fill='none' stroke='#fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+        logout: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' aria-hidden='true'><path d='M10 4H5.5v16H10M14 8l4 4-4 4M8.5 12H18' fill='none' stroke='#fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+        check: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' aria-hidden='true'><path d='m5 12.5 4.2 4.1L19 7' fill='none' stroke='#fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+        arrowLeft: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' aria-hidden='true'><path d='M19 12H5m0 0 6 6m-6-6 6-6' fill='none' stroke='#2563eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>",
+        arrowRight: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='18' height='18' aria-hidden='true'><path d='M5 12h14m0 0-6-6m6 6-6 6' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+    };
+
+    function toSvgDataUri(sSvg) {
+        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(sSvg);
+    }
+
+    function formatPolicySummary(sPolicyId, sPolicyText) {
+        const aSections = (sPolicyText || "")
+            .split(/\r?\n/)
+            .slice(1)
+            .map((sLine) => sLine.trim())
+            .filter((sLine) => /^\d+\.\s+[A-Z][A-Z ,&\/-]+$/.test(sLine))
+            .map((sLine) => sLine.replace(/^\d+\.\s+/, "").toLowerCase());
+
+        return aSections.length
+            ? sPolicyId + ": Covers " + aSections.join(", ") + "."
+            : sPolicyId + ": See the full policy guidelines for details.";
+    }
+
+    function toSentenceCase(sValue) {
+        return String(sValue || "")
+            .toLowerCase()
+            .replace(/\bsap\b/gi, "SAP")
+            .replace(/^(\s*.)/, (sFirstCharacter) => sFirstCharacter.toUpperCase());
+    }
+
+    function formatTableDate(sValue) {
+        const oDate = new Date(sValue);
+        if (Number.isNaN(oDate.getTime())) {
+            return "Not available";
+        }
+        const sDay = String(oDate.getDate()).padStart(2, "0");
+        const sMonth = new Intl.DateTimeFormat("en", { month: "short" }).format(oDate);
+        const sHour = String(oDate.getHours()).padStart(2, "0");
+        const sMinute = String(oDate.getMinutes()).padStart(2, "0");
+        return sDay + " " + sMonth + ", " + sHour + ":" + sMinute;
+    }
+
+    return Controller.extend("com.va.zvaadmindash.controller.View1", {
+        onInit() {
+            const oOwner = this.getOwnerComponent();
+            const oAppModel = oOwner.getModel("app") || new JSONModel({
+                screen: "login",
+                vendorId: "",
+                vendorInitial: "",
+                adminPin: "",
+                userLabel: "",
+                headerSubtitle: "Vendor Governance Portal",
+                policies: [],
+                policyCount: 0,
+                hasPolicies: false,
+                policiesLoaded: false,
+                policiesLoading: false,
+                policiesError: "",
+                enteredVendorId: "",
+                vendorName: "",
+                vendors: [],
+                vendorsLoaded: false,
+                vendorsLoading: false,
+                vendorsError: "",
+                vendorHistory: [],
+                hasVendorHistory: false,
+                vendorHistoryLoading: false,
+                vendorHistoryError: "",
+                backendState: "connecting",
+                backendStatusText: "S/4HANA Connecting",
+                backendDotSvg: this._createStatusDot("#60a5fa"),
+                logoutIconUri: toSvgDataUri(SVG_ICONS.logout),
+                iconUris: {
+                    arrowLeft: toSvgDataUri(SVG_ICONS.arrowLeft),
+                    arrowRight: toSvgDataUri(SVG_ICONS.arrowRight),
+                    timer: toSvgDataUri(SVG_ICONS.timer)
+                },
+                icons: {
+                    shieldCheck: SVG_ICONS.shieldCheck,
+                    document: SVG_ICONS.document,
+                    truckShield: SVG_ICONS.truckShield,
+                    bookOpen: SVG_ICONS.bookOpen,
+                    eye: SVG_ICONS.eye,
+                    timer: SVG_ICONS.timer,
+                    logout: SVG_ICONS.logout,
+                    check: SVG_ICONS.check,
+                    arrowLeft: SVG_ICONS.arrowLeft,
+                    arrowRight: SVG_ICONS.arrowRight
+                }
+            });
+            oOwner.setModel(oAppModel, "app");
+            oAppModel.setProperty("/iconUris", {
+                ...(oAppModel.getProperty("/iconUris") || {}),
+                arrowLeft: toSvgDataUri(SVG_ICONS.arrowLeft),
+                arrowRight: toSvgDataUri(SVG_ICONS.arrowRight),
+                timer: toSvgDataUri(SVG_ICONS.timer)
+            });
+            this.getView().setModel(oAppModel, "app");
+
+            this._isLoginView = this.getView().getViewName().endsWith(".Login");
+            this._router = oOwner.getRouter();
+            this._route = this._router.getRoute(this._isLoginView ? "RouteLogin" : "RouteView1");
+            this._route.attachPatternMatched(this._onRoutePatternMatched, this);
+            if (this._isLoginView) {
+                this._loadVendors();
+            }
+
+            const oModel = this._getServiceModel();
+            if (!oModel) {
+                this._setBackendState("error");
+                return;
+            }
+
+            oModel.getMetaModel().requestObject("/")
+                .then(() => this._setBackendState("connected"))
+                .catch(() => this._setBackendState("error"));
+        },
+
+        onExit() {
+            if (this._route) {
+                this._route.detachPatternMatched(this._onRoutePatternMatched, this);
+            }
+            this._vendorRequestId = (this._vendorRequestId || 0) + 1;
+            this._historyRequestId = (this._historyRequestId || 0) + 1;
+            [this._vendorBinding].concat(this._historyBindings || []).forEach((oBinding) => {
+                if (oBinding) {
+                    oBinding.destroy();
+                }
+            });
+        },
+
+        onAfterRendering() {
+            if (!this._initialScrollDone) {
+                this._scrollToTop();
+                this._initialScrollDone = true;
+            }
+        },
+
+        _scrollToTop() {
+            const oPage = this.byId("page");
+            if (oPage) {
+                oPage.scrollTo(0, 0);
+            }
+            window.scrollTo(0, 0);
+        },
+
+        _onRoutePatternMatched() {
+            this._scrollToTop();
+            const oApp = this.getView().getModel("app");
+
+            if (this._isLoginView) {
+                oApp.setProperty("/screen", "login");
+                if (!oApp.getProperty("/vendorsLoaded") && !oApp.getProperty("/vendorsLoading")) {
+                    this._loadVendors();
+                }
+                return;
+            }
+
+            const sScreen = oApp.getProperty("/screen");
+            if (sScreen === "admin") {
+                this._router.navTo("RouteAdmin", {}, true);
+                return;
+            }
+            if (sScreen !== "vendor") {
+                this._router.navTo("RouteLogin", {}, true);
+                return;
+            }
+
+            if (sScreen === "vendor" &&
+                !oApp.getProperty("/policiesLoaded") &&
+                !oApp.getProperty("/policiesLoading")) {
+                this._loadVendorPolicies();
+            }
+            if (sScreen === "vendor") {
+                this._loadVendorHistory();
+            }
+        },
+
+        formatPolicyTitle(sValue) {
+            return toSentenceCase(sValue);
+        },
+
+        _setBackendState(sState) {
+            const oApp = this.getView().getModel("app");
+            const mStates = {
+                connecting: {
+                    text: "S/4HANA Connecting",
+                    dot: "#60a5fa"
+                },
+                connected: {
+                    text: "S/4HANA Connected",
+                    dot: "#2dd4bf"
+                },
+                error: {
+                    text: "S/4HANA Unavailable",
+                    dot: "#e11d48"
+                }
+            };
+            const oState = mStates[sState] || mStates.error;
+
+            oApp.setProperty("/backendState", sState);
+            oApp.setProperty("/backendStatusText", oState.text);
+            oApp.setProperty("/backendDotSvg", this._createStatusDot(oState.dot));
+        },
+
+        _createStatusDot(sColor) {
+            return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='10' height='10' aria-hidden='true'><circle cx='6' cy='6' r='4.5' fill='" +
+                sColor + "'/></svg>";
+        },
+
+        _getServiceModel() {
+            const oViewModel = this.getView().getModel();
+            const oModel = oViewModel || this.getOwnerComponent().getModel();
+            if (oModel && !oViewModel) {
+                this.getView().setModel(oModel);
+            }
+            return oModel;
+        },
+
+        _loadVendors() {
+            const oApp = this.getView().getModel("app");
+            if (oApp.getProperty("/vendorsLoading")) {
+                return;
+            }
+            if (this._vendorBinding) {
+                this._vendorBinding.destroy();
+                this._vendorBinding = null;
+            }
+
+            const oModel = this._getServiceModel();
+            const iRequestId = (this._vendorRequestId || 0) + 1;
+            this._vendorRequestId = iRequestId;
+            oApp.setProperty("/vendors", []);
+            oApp.setProperty("/vendorsLoading", true);
+            oApp.setProperty("/vendorsError", "");
+            oApp.setProperty("/vendorsLoaded", false);
+
+            if (!oModel) {
+                oApp.setProperty(
+                    "/vendorsError",
+                    "The SAP OData model is unavailable. Open the portal through its configured Fiori/UI5 server, not directly from index.html, to enable the /sap backend proxy."
+                );
+                oApp.setProperty("/vendorsLoading", false);
+                oApp.setProperty("/vendorsLoaded", true);
+                return;
+            }
+
+            const oBinding = oModel.bindList(
+                "/Vendors",
+                undefined,
+                undefined,
+                undefined,
+                {
+                    $select: "VendorId,VendorName,VendorType",
+                    $orderby: "VendorName asc"
+                }
+            );
+            this._vendorBinding = oBinding;
+
+            oBinding.requestContexts(0, 1000)
+                .then((aContexts) => {
+                    if (iRequestId !== this._vendorRequestId) {
+                        return;
+                    }
+                    const aVendors = aContexts.map((oContext) => {
+                        const oVendor = oContext.getObject();
+                        return {
+                            VendorId: String(oVendor.VendorId || ""),
+                            VendorName: String(oVendor.VendorName || ""),
+                            VendorType: String(oVendor.VendorType || "")
+                        };
+                    }).filter((oVendor) => oVendor.VendorId && oVendor.VendorName);
+
+                    oApp.setProperty("/vendors", aVendors);
+                    oApp.setProperty(
+                        "/vendorsError",
+                        aVendors.length ? "" : "No vendor records are available in the SAP backend."
+                    );
+                    oApp.setProperty("/vendorsLoaded", true);
+                    this._setBackendState(aVendors.length ? "connected" : "error");
+                })
+                .catch((oError) => {
+                    if (iRequestId !== this._vendorRequestId) {
+                        return;
+                    }
+                    const iStatus = oError && (oError.status ||
+                        (oError.response && oError.response.statusCode));
+                    const sError = oError && oError.message ? oError.message : String(oError);
+                    oApp.setProperty(
+                        "/vendorsError",
+                        iStatus === 401 || iStatus === 403
+                            ? "The SAP backend requires authentication to load the vendor directory."
+                            : "Vendors could not be loaded from SAP. " + sError
+                    );
+                    oApp.setProperty("/vendorsLoaded", true);
+                    this._setBackendState("error");
+                })
+                .finally(() => {
+                    if (iRequestId !== this._vendorRequestId) {
+                        return;
+                    }
+                    oApp.setProperty("/vendorsLoading", false);
+                    if (this._vendorBinding === oBinding) {
+                        this._vendorBinding = null;
+                        oBinding.destroy();
+                    }
+                });
+        },
+
+        onVendorLogin() {
+            const oApp = this.getView().getModel("app");
+            const sVendorId = String(oApp.getProperty("/enteredVendorId") || "")
+                .trim()
+                .toUpperCase();
+            const aVendors = oApp.getProperty("/vendors") || [];
+            if (!sVendorId) {
+                MessageToast.show("Enter your Vendor ID.");
+                return;
+            }
+            if (oApp.getProperty("/vendorsLoading")) {
+                MessageToast.show("Vendor verification is still loading. Please try again.");
+                return;
+            }
+            if (!oApp.getProperty("/vendorsLoaded") || oApp.getProperty("/vendorsError")) {
+                MessageToast.show("Vendor ID could not be verified against SAP. Try again when the service is available.");
+                return;
+            }
+
+            const oVendor = aVendors.find((oItem) =>
+                oItem.VendorId.toUpperCase() === sVendorId);
+            if (!oVendor) {
+                MessageToast.show("That Vendor ID is not in the SAP vendor records.");
+                return;
+            }
+
+            const sResolvedVendorId = oVendor.VendorId;
+            oApp.setProperty("/vendorId", sResolvedVendorId);
+            oApp.setProperty("/vendorName", oVendor.VendorName);
+            oApp.setProperty("/vendorInitial", oVendor.VendorName.charAt(0).toUpperCase());
+            oApp.setProperty("/userLabel", "Vendor: " + sResolvedVendorId);
+            oApp.setProperty("/headerSubtitle", "Vendor Governance Portal");
+            oApp.setProperty("/screen", "vendor");
+            oApp.setProperty("/policiesLoaded", false);
+            MessageToast.show("Welcome, " + oVendor.VendorName);
+            this._router.navTo("RouteView1", {}, true);
+        },
+
+        _loadVendorPolicies() {
+            const oApp = this.getView().getModel("app");
+            const oModel = this._getServiceModel();
+            const iRequestId = (this._policyRequestId || 0) + 1;
+            this._policyRequestId = iRequestId;
+
+            if (this._policyBinding) {
+                this._policyBinding.destroy();
+                this._policyBinding = null;
+            }
+
+            oApp.setProperty("/policies", []);
+            oApp.setProperty("/policyCount", 0);
+            oApp.setProperty("/hasPolicies", false);
+            oApp.setProperty("/policiesLoaded", false);
+            oApp.setProperty("/policiesError", "");
+            oApp.setProperty("/policiesLoading", true);
+            this._setBackendState("connecting");
+
+            if (!oModel) {
+                oApp.setProperty("/policiesLoading", false);
+                oApp.setProperty("/policiesError", "The SAP OData service is not available. Please reload the portal.");
+                oApp.setProperty("/policiesLoaded", true);
+                this._setBackendState("error");
+                return;
+            }
+
+            const oBinding = oModel.bindList(
+                "/Policies",
+                undefined,
+                undefined,
+                undefined,
+                {
+                    $select: "PolicyId,PolicyTitle,PolicyText,TargetType,IsActive",
+                    $filter: "IsActive eq true"
+                }
+            );
+            this._policyBinding = oBinding;
+
+            oBinding.requestContexts(0, 100)
+                .then((aContexts) => {
+                    if (iRequestId !== this._policyRequestId) {
+                        return;
+                    }
+
+                    const aPolicies = aContexts.map((oContext) => {
+                        const oPolicy = oContext.getObject();
+                        const sPolicyText = (oPolicy.PolicyText || "").trim();
+                        const sTargetType = (oPolicy.TargetType || "").trim().toUpperCase();
+
+                        return {
+                            PolicyId: oPolicy.PolicyId,
+                            PolicyTitle: oPolicy.PolicyTitle,
+                            PolicyText: sPolicyText,
+                            TargetLabel: sTargetType === "ALL"
+                                ? "ALL VENDORS"
+                                : sTargetType === "LOGISTICS"
+                                    ? "LOGISTICS & SAFETY"
+                                    : sTargetType,
+                            PolicyIconSvg: sTargetType === "LOGISTICS"
+                                ? SVG_ICONS.truckShield
+                                : SVG_ICONS.document,
+                            ReadIconSvg: SVG_ICONS.bookOpen,
+                            TimerIconSvg: SVG_ICONS.timer,
+                            Summary: formatPolicySummary(oPolicy.PolicyId, sPolicyText)
+                        };
+                    });
+
+                    this._setBackendState("connected");
+                    oApp.setProperty("/policies", aPolicies);
+                    oApp.setProperty("/policyCount", aPolicies.length);
+                    oApp.setProperty("/hasPolicies", aPolicies.length > 0);
+                    oApp.setProperty("/policiesLoaded", true);
+                })
+                .catch((oError) => {
+                    if (iRequestId !== this._policyRequestId) {
+                        return;
+                    }
+
+                    const iStatus = oError && (oError.status ||
+                        (oError.response && oError.response.statusCode));
+                    const sError = oError && oError.message ? oError.message : String(oError);
+                    const bAuthenticationRequired = iStatus === 401 || iStatus === 403 ||
+                        /unauthorized|forbidden|authentication|\b401\b|\b403\b/i.test(sError);
+
+                    this._setBackendState("error");
+                    oApp.setProperty(
+                        "/policiesError",
+                        bAuthenticationRequired
+                            ? "The SAP backend requires authentication. Sign in to your SAP system, then try again."
+                            : "Policies could not be loaded from SAP. Check your connection and try again."
+                    );
+                    oApp.setProperty("/policiesLoaded", true);
+                })
+                .finally(() => {
+                    if (iRequestId !== this._policyRequestId) {
+                        return;
+                    }
+
+                    oApp.setProperty("/policiesLoading", false);
+                    if (this._policyBinding === oBinding) {
+                        this._policyBinding = null;
+                        oBinding.destroy();
+                    }
+                });
+        },
+
+        _loadVendorHistory() {
+            const oApp = this.getView().getModel("app");
+            const oModel = this._getServiceModel();
+            const sVendorId = String(oApp.getProperty("/vendorId") || "");
+            const iRequestId = (this._historyRequestId || 0) + 1;
+            this._historyRequestId = iRequestId;
+
+            (this._historyBindings || []).forEach((oBinding) => oBinding.destroy());
+            this._historyBindings = [];
+            oApp.setProperty("/vendorHistory", []);
+            oApp.setProperty("/hasVendorHistory", false);
+            oApp.setProperty("/vendorHistoryError", "");
+            oApp.setProperty("/vendorHistoryLoading", true);
+
+            if (!oModel || !sVendorId) {
+                oApp.setProperty(
+                    "/vendorHistoryError",
+                    "Your vendor assessment history is unavailable. Return to the vendor login and try again."
+                );
+                oApp.setProperty("/vendorHistoryLoading", false);
+                return;
+            }
+
+            const sVendorKey = sVendorId.replace(/'/g, "''");
+            const oEvaluationsBinding = oModel.bindList(
+                "/Evaluations",
+                undefined,
+                undefined,
+                undefined,
+                {
+                    $select: "EvalUuid,VendorId,PolicyId,AttemptNo,Score,TotalQues,Percentage,ResultStatus,SubmittedAt",
+                    $filter: "VendorId eq '" + sVendorKey + "'",
+                    $orderby: "SubmittedAt desc"
+                }
+            );
+            const oPoliciesBinding = oModel.bindList(
+                "/Policies",
+                undefined,
+                undefined,
+                undefined,
+                { $select: "PolicyId,PolicyTitle" }
+            );
+            this._historyBindings = [oEvaluationsBinding, oPoliciesBinding];
+
+            Promise.all([
+                oEvaluationsBinding.requestContexts(0, 1000),
+                oPoliciesBinding.requestContexts(0, 1000)
+            ])
+                .then(([aEvaluationContexts, aPolicyContexts]) => {
+                    if (iRequestId !== this._historyRequestId) {
+                        return;
+                    }
+                    const mPolicyTitles = new Map(aPolicyContexts.map((oContext) => {
+                        const oPolicy = oContext.getObject();
+                        return [
+                            String(oPolicy.PolicyId),
+                            toSentenceCase(oPolicy.PolicyTitle)
+                        ];
+                    }));
+                    const aHistory = aEvaluationContexts.map((oContext) => {
+                        const oEvaluation = oContext.getObject();
+                        const sEvalUuid = String(oEvaluation.EvalUuid || "");
+                        const sPolicyId = String(oEvaluation.PolicyId || "");
+                        return {
+                            evalUuid: sEvalUuid,
+                            referenceId: "REF-" + sEvalUuid.slice(-8).toUpperCase(),
+                            policyId: sPolicyId,
+                            policyTitle: mPolicyTitles.get(sPolicyId) || sPolicyId,
+                            attemptNo: Number(oEvaluation.AttemptNo),
+                            scoreText: Number(oEvaluation.Score) + "/" +
+                                Number(oEvaluation.TotalQues),
+                            percentageText: String(Number(oEvaluation.Percentage)) + "%",
+                            resultStatus: String(oEvaluation.ResultStatus || "").toUpperCase(),
+                            submittedAt: formatTableDate(oEvaluation.SubmittedAt)
+                        };
+                    }).filter((oEvaluation) => oEvaluation.evalUuid);
+
+                    oApp.setProperty("/vendorHistory", aHistory);
+                    oApp.setProperty("/hasVendorHistory", aHistory.length > 0);
+                })
+                .catch((oError) => {
+                    if (iRequestId !== this._historyRequestId) {
+                        return;
+                    }
+                    const iStatus = oError && (oError.status ||
+                        (oError.response && oError.response.statusCode));
+                    const sError = oError && oError.message ? oError.message : String(oError);
+                    oApp.setProperty(
+                        "/vendorHistoryError",
+                        iStatus === 401 || iStatus === 403
+                            ? "The SAP backend requires authentication to load your assessment history."
+                            : "Your assessment history could not be loaded from SAP. " + sError
+                    );
+                })
+                .finally(() => {
+                    if (iRequestId !== this._historyRequestId) {
+                        return;
+                    }
+                    oApp.setProperty("/vendorHistoryLoading", false);
+                    this._historyBindings.forEach((oBinding) => oBinding.destroy());
+                    this._historyBindings = [];
+                });
+        },
+
+        onRetryVendorHistory() {
+            this._loadVendorHistory();
+        },
+
+        onOpenVendorResult(oEvent) {
+            const oContext = oEvent.getSource().getBindingContext("app");
+            const sEvalUuid = oContext && oContext.getProperty("evalUuid");
+            if (!sEvalUuid) {
+                MessageToast.show("The saved assessment result could not be opened.");
+                return;
+            }
+            this._router.navTo("RouteResult", { evalId: sEvalUuid });
+        },
+
+        onRetryPolicies() {
+            this._loadVendorPolicies();
+        },
+
+        onReadPolicy(oEvent) {
+            const oContext = oEvent.getSource().getBindingContext("app");
+            const oPolicy = oContext && oContext.getObject();
+
+            if (!oPolicy) {
+                MessageToast.show("The selected policy could not be opened.");
+                return;
+            }
+            this.getOwnerComponent().getRouter().navTo("RoutePolicyReader", {
+                policyId: oPolicy.PolicyId
+            });
+        },
+
+        onStartAssessment(oEvent) {
+            const oContext = oEvent.getSource().getBindingContext("app");
+            const oPolicy = oContext && oContext.getObject();
+
+            if (!oPolicy) {
+                MessageToast.show("The selected policy could not be opened.");
+                return;
+            }
+
+            this.getOwnerComponent().getRouter().navTo("RouteAssessment", {
+                policyId: oPolicy.PolicyId
+            });
+        },
+
+        onAdminLogin() {
+            const oApp = this.getView().getModel("app");
+            const sPin = (oApp.getProperty("/adminPin") || "").trim();
+
+            if (sPin.toLowerCase() !== "admin") {
+                MessageToast.show("Invalid passcode. Please enter the admin passcode.");
+                return;
+            }
+
+            oApp.setProperty("/adminPin", "");
+            oApp.setProperty("/vendorId", "");
+            oApp.setProperty("/vendorName", "");
+            oApp.setProperty("/enteredVendorId", "");
+            oApp.setProperty("/vendorInitial", "A");
+            oApp.setProperty("/userLabel", "Admin");
+            oApp.setProperty("/headerSubtitle", "Admin Compliance Hub");
+            oApp.setProperty("/screen", "admin");
+            oApp.setProperty("/policies", []);
+            oApp.setProperty("/policyCount", 0);
+            oApp.setProperty("/hasPolicies", false);
+            MessageToast.show("Logged in as Compliance Admin");
+            this._router.navTo("RouteAdmin", {}, true);
+        },
+
+        onLogout() {
+            if (this._logoutDialogOpen) {
+                return;
+            }
+            this._logoutDialogOpen = true;
+            MessageBox.confirm("Log out of the Vendor Compliance Portal?", {
+                title: "Confirm Logout",
+                actions: ["Stay", "Log Out"],
+                emphasizedAction: "Log Out",
+                styleClass: "zvaConfirmModal",
+                onClose: (sAction) => {
+                    this._logoutDialogOpen = false;
+                    if (sAction !== "Log Out") {
+                        return;
+                    }
+                    const oApp = this.getView().getModel("app");
+                    this._policyRequestId = (this._policyRequestId || 0) + 1;
+                    this._historyRequestId = (this._historyRequestId || 0) + 1;
+                    if (this._policyBinding) {
+                        this._policyBinding.destroy();
+                        this._policyBinding = null;
+                    }
+                    (this._historyBindings || []).forEach((oBinding) => oBinding.destroy());
+                    this._historyBindings = [];
+                    oApp.setProperty("/screen", "login");
+                    oApp.setProperty("/vendorId", "");
+                    oApp.setProperty("/vendorName", "");
+                    oApp.setProperty("/enteredVendorId", "");
+                    oApp.setProperty("/vendorInitial", "");
+                    oApp.setProperty("/adminPin", "");
+                    oApp.setProperty("/userLabel", "");
+                    oApp.setProperty("/headerSubtitle", "Vendor Governance Portal");
+                    oApp.setProperty("/policies", []);
+                    oApp.setProperty("/policyCount", 0);
+                    oApp.setProperty("/hasPolicies", false);
+                    oApp.setProperty("/policiesLoaded", false);
+                    oApp.setProperty("/policiesLoading", false);
+                    oApp.setProperty("/policiesError", "");
+                    oApp.setProperty("/vendorHistory", []);
+                    oApp.setProperty("/hasVendorHistory", false);
+                    oApp.setProperty("/vendorHistoryLoading", false);
+                    oApp.setProperty("/vendorHistoryError", "");
+                    MessageToast.show("You have been logged out.");
+                    this._router.navTo("RouteLogin", {}, true);
+                }
+            });
+        }
+    });
+});

@@ -1,0 +1,5362 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --sapFontFamily: 'Inter', system-ui, sans-serif;
+    --sapFontBoldFamily: 'Inter', system-ui, sans-serif;
+    --sapFontSemiboldFamily: 'Inter', system-ui, sans-serif;
+    --sapFontSemiboldDuplexFamily: 'Inter', system-ui, sans-serif;
+    --va-navy: #0f294a;
+    --va-blue: #1d4ed8;
+    --va-blue-strong: #1e3a8a;
+    --va-blue-soft: #dbeafe;
+    --va-blue-pale: #eff6ff;
+    --va-ink: #0f294a;
+    --va-slate: #475569;
+    --va-muted: #64748b;
+    --va-border: #e2e8f0;
+    --va-page: linear-gradient(180deg, #edf3fb 0%, #f7faff 60%, #e6eef9 100%);
+    --va-header: linear-gradient(135deg, #0f294a 0%, #1b365d 55%, #2b5b9e 100%);
+    --va-primary: linear-gradient(110deg, #1d4ed8 0%, #1e3a8a 100%);
+    --va-pass-main: #0d9488;
+    --va-pass-dark: #0f766e;
+    --va-pass-light: #2dd4bf;
+    --va-pass-tint: #ccfbf1;
+    --va-pass-pill: #115e59;
+    --va-fail-main: #e11d48;
+    --va-fail-dark: #be123c;
+    --va-fail-light: #fb7185;
+    --va-fail-tint: #ffe4e6;
+    --va-fail-pill: #9f1239;
+    --va-fail-message: #fff1f2;
+}
+
+body {
+    min-height: 100%;
+    margin: 0;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+
+html,
+body,
+body > div,
+#container {
+    height: 100%;
+    min-height: 100%;
+}
+
+.sapMApp {
+    height: 100%;
+}
+
+.zvaPage.sapMPage,
+.zvaPage.sapMPage .sapMPageEnableScrolling {
+    box-sizing: border-box;
+    min-height: 100vh;
+    padding: 0 !important;
+    margin: 0;
+    background: var(--va-page) !important;
+}
+
+.zvaPage.sapMPage {
+    height: 100vh;
+}
+
+.zvaPage .sapMPageEnableScrolling {
+    display: flex;
+    flex-direction: column;
+}
+
+ul,
+ol,
+li {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.zvaIcon svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    display: block;
+}
+
+.vaPageBg,
+.vaPageBg .sapMPageBgStandard,
+.vaPageBg .sapMPageEnableScrolling {
+    background: var(--va-page) !important;
+}
+
+.vaHeaderBar.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 64px;
+    flex-wrap: nowrap;
+    width: 100%;
+    height: 64px;
+    min-height: 64px;
+    border-bottom: 3px solid #60a5fa;
+    background: var(--va-header);
+    box-shadow: 0 2px 8px rgba(15, 41, 74, 0.18);
+}
+
+.vaHeaderContent.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 1204px;
+    margin: 0 auto;
+}
+
+.vaBrand.sapMFlexBox,
+.vaHeaderActions.sapMFlexBox,
+.vaUserActions.sapMFlexBox {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+}
+
+.vaBrand.sapMFlexBox {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 10px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.vaBrandLogo.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 36px;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 9px;
+    background: #e8f1fb;
+}
+
+.vaHeaderLogoSvg,
+.vaHeaderLogoSvg svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+}
+
+.vaBrandName {
+    color: #fff;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.vaBrandDivider.sapMFlexBox {
+    flex: 0 0 1px;
+    width: 1px;
+    height: 24px;
+    margin: 0 6px;
+    background: rgba(191, 219, 254, 0.35);
+}
+
+.vaBrandSubtitle {
+    color: #cbd9ed;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.vaHeaderActions.sapMFlexBox {
+    flex: 0 0 auto;
+    gap: 18px;
+    padding-left: 16px;
+}
+
+.vaConnectionStatus.sapMFlexBox {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid rgba(191, 219, 254, 0.23);
+    border-radius: 999px;
+    background: rgba(219, 234, 254, 0.12);
+    color: #f1f5f9;
+    white-space: nowrap;
+}
+
+.vaStatusDot,
+.vaStatusDot svg {
+    display: block;
+    flex: 0 0 10px;
+    width: 10px;
+    height: 10px;
+}
+
+.vaStatusFull,
+.vaStatusShort {
+    color: #f1f5f9;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.vaStatusShort {
+    display: none;
+}
+
+.vaUserActions.sapMFlexBox {
+    flex: 0 0 auto;
+    gap: 8px;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.vaAvatar {
+    display: flex;
+    flex: 0 0 30px;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #1e3a8a;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.vaHeaderUser {
+    max-width: 150px;
+    overflow: hidden;
+    color: #f8fafc;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vaLogoutBtn.sapMBtn {
+    width: 96px;
+    min-width: 96px;
+    height: 36px;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.vaLogoutBtn .sapMBtnInner {
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid rgba(219, 234, 254, 0.55) !important;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04) !important;
+    color: #fff !important;
+}
+
+.vaLogoutBtn .sapMBtnContent {
+    color: #fff !important;
+    font-size: 12px;
+}
+
+.vaLogoutBtn .sapMBtnIcon {
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
+}
+
+.vaLoginPage {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: calc(100vh - 64px);
+    padding: 48px 24px 24px;
+}
+
+.vaHero {
+    max-width: 760px;
+    margin: 0 auto 30px;
+    text-align: center;
+}
+
+.vaEyebrow {
+    margin-bottom: 10px;
+    color: #4774a6;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+.vaHeroTitle.sapMTitle {
+    margin: 0 0 10px;
+    color: var(--va-ink);
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1.16;
+}
+
+.vaHeroSubtitle {
+    max-width: 620px;
+    color: var(--va-muted);
+    font-size: 16px;
+    line-height: 1.55;
+    text-align: center;
+}
+
+.vaLoginContainer.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    width: 100%;
+    max-width: 880px;
+    margin: 0 auto;
+}
+
+.vaCard {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--va-border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.08);
+    transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+
+.vaLoginCard::before,
+.vaPolicyCard::before {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 4px;
+    background: #2563eb;
+    content: "";
+}
+
+.vaLoginCard {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 280px;
+    min-height: 300px;
+    padding: 28px;
+}
+
+.vaLoginCard:hover,
+.vaPolicyCard:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(15, 41, 74, 0.13);
+}
+
+.vaCardHeading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.vaRoleIconBadge.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 48px;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid #dbeafe;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+}
+
+.vaRoleIconSvg,
+.vaRoleIconSvg svg {
+    display: block;
+    width: 27px;
+    height: 27px;
+}
+
+.vaCardTitle.sapMTitle {
+    margin: 0;
+    color: var(--va-ink);
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.vaCardDescription {
+    display: block;
+    min-height: 44px;
+    margin-bottom: 22px;
+    color: var(--va-slate);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.vaCardForm .sapMLabel {
+    margin-bottom: 6px;
+    color: var(--va-ink);
+    font-weight: 600;
+}
+
+.vaFormInput.sapMInputBase {
+    display: block;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+.vaFormInput .sapMInputBaseContentWrapper {
+    box-sizing: border-box;
+    width: 100%;
+    height: 42px;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.vaFormInput .sapMInputBaseInner {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: none !important;
+    outline: none !important;
+    font-size: 14px;
+}
+
+.vaFormInput .sapMInputBaseContentWrapper:focus-within {
+    border-color: #2b548f;
+    box-shadow: 0 0 0 3px rgba(43, 84, 143, 0.16);
+}
+
+.vaPrimaryAction.sapMBtn,
+.vaSecondaryAction.sapMBtn {
+    display: block;
+    width: 100%;
+    height: 44px;
+    padding: 0;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.vaPrimaryAction .sapMBtnInner,
+.vaSecondaryAction .sapMBtnInner {
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 42px;
+    text-shadow: none;
+    transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.vaPrimaryAction .sapMBtnInner {
+    border: 0 !important;
+    background: var(--va-primary) !important;
+    box-shadow: 0 3px 8px rgba(29, 78, 216, 0.2);
+}
+
+.vaPrimaryAction .sapMBtnContent {
+    color: #fff !important;
+}
+
+.vaPrimaryAction.sapMBtn:hover .sapMBtnInner {
+    transform: translateY(-1px);
+    background: linear-gradient(110deg, #2563eb 0%, #1e40af 100%) !important;
+    box-shadow: 0 6px 14px rgba(29, 78, 216, 0.27);
+}
+
+.vaSecondaryAction .sapMBtnInner {
+    border: 1px solid #bfdbfe !important;
+    background: #eff6ff !important;
+}
+
+.vaSecondaryAction .sapMBtnContent {
+    color: #1d4ed8 !important;
+}
+
+.vaSecondaryAction.sapMBtn:hover .sapMBtnInner {
+    background: #dbeafe !important;
+}
+
+.vaLoginFooter,
+.vaVendorFooter {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    width: 100%;
+    max-width: 1204px;
+    border-top: 1px solid #d4dfeb;
+    color: #586b80;
+}
+
+.vaLoginFooter {
+    justify-content: center;
+    margin: auto -24px -24px;
+    padding: 16px 24px;
+    background: rgba(237, 243, 251, 0.76);
+}
+
+.vaFooterItem,
+.vaFooterSeparator {
+    color: #586b80;
+    font-size: 13px;
+}
+
+.vaFooterSeparator {
+    color: #94a3b8;
+}
+
+.vaVendorPage.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    min-height: calc(100vh - 64px);
+    padding: 36px max(16px, calc((100% - 1204px) / 2)) 0;
+}
+
+.vaWelcomeBanner.sapMFlexBox {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1204px;
+    min-height: 144px;
+    margin: 0 auto 36px;
+    padding: 26px 28px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    background: var(--va-header);
+    box-shadow: 0 10px 24px rgba(15, 41, 74, 0.14);
+}
+
+.vaWelcomeBanner::after {
+    position: absolute;
+    top: -22px;
+    right: 0;
+    width: 360px;
+    height: calc(100% + 44px);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='156' viewBox='0 0 180 156'%3E%3Cg fill='none' stroke='%2393c5fd' stroke-opacity='.22' stroke-width='1'%3E%3Cpath d='M45 1 89 26v52L45 103 1 78V26zM135 1l44 25v52l-44 25-45-25V26zM90 79l45 25v51H45v-51z'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat;
+    content: "";
+    pointer-events: none;
+}
+
+.vaWelcomeCopy,
+.vaActiveCount {
+    position: relative;
+    z-index: 1;
+}
+
+.vaWelcomeCopy {
+    min-width: 0;
+}
+
+.vaBannerEyebrow {
+    margin-bottom: 8px;
+    color: #67e8f9;
+}
+
+.vaWelcomeTitle.sapMTitle {
+    margin: 0 0 8px;
+    color: #fff;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.vaWelcomeSubtitle {
+    color: #d5e1f1;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.vaActiveCount.sapMFlexBox {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    margin-left: 24px;
+    padding: 9px 14px;
+    border: 1px solid rgba(103, 232, 249, 0.8);
+    border-radius: 999px;
+    background: rgba(96, 165, 250, 0.24);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.28);
+    color: #fff;
+    white-space: nowrap;
+}
+
+.vaActiveCountIcon,
+.vaActiveCountIcon svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+
+.vaActiveCountIcon svg path {
+    stroke: #e0f2fe;
+}
+
+.vaActiveCountNumber,
+.vaActiveCountLabel {
+    color: #fff;
+    font-size: 13px;
+}
+
+.vaActiveCountNumber {
+    font-weight: 700;
+}
+
+.vaPolicySection.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1204px;
+    margin: 0 auto;
+}
+
+.vaPolicySectionHeader {
+    margin-bottom: 20px;
+}
+
+.vaSectionTitle.sapMTitle {
+    margin: 0;
+    color: #0f294a;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.vaSectionSubtitle {
+    margin-top: 6px;
+    color: #526276;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.vaPolicyGrid.sapMFlexBox {
+    box-sizing: border-box;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    align-items: stretch;
+    gap: 24px;
+    width: 100%;
+}
+
+.vaPolicyCard.sapMFlexBox {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 314px;
+    padding: 24px 21px 20px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.08);
+    transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.vaPolicyCard:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(15, 41, 74, 0.14);
+}
+
+.vaPolicyCard::before {
+    z-index: 1;
+    height: 4px;
+}
+
+.vaPolicyDetails {
+    min-width: 0;
+}
+
+.vaPolicyMetaRow.sapMFlexBox,
+.vaPolicyMetaLeft.sapMFlexBox {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+}
+
+.vaPolicyMetaRow.sapMFlexBox {
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.vaPolicyMetaLeft.sapMFlexBox {
+    min-width: 0;
+    gap: 14px;
+}
+
+.vaPolicyIconBadge.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+}
+
+.vaPolicyIcon,
+.vaPolicyIcon svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+}
+
+.vaPolicyId {
+    display: inline-block;
+    max-width: 160px;
+    overflow: hidden;
+    padding: 5px 9px;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1e40af;
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vaTargetBadge {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border: 1px solid #d4dce6;
+    border-radius: 999px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vaPolicyTitle.sapMTitle {
+    margin: 0 0 8px;
+    color: #0f294a;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.vaPolicySummary {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #475569;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.vaPolicyStatus.sapMFlexBox {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 16px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.vaStatusValue {
+    color: #0f294a;
+    font-weight: 700;
+}
+
+.vaStatusSeparator {
+    margin: 0 2px;
+    color: #94a3b8;
+}
+
+.vaPolicyActions.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    margin-top: auto;
+    padding-top: 18px;
+}
+
+.vaButtonWrap.sapMFlexBox {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+}
+
+.vaReadPolicyAction.sapMBtn,
+.vaStartAssessmentAction.sapMBtn {
+    display: block;
+    width: 100%;
+    height: 44px;
+    padding: 0;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.vaReadPolicyAction .sapMBtnInner,
+.vaStartAssessmentAction .sapMBtnInner {
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 42px;
+    text-shadow: none;
+    transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.vaReadPolicyAction .sapMBtnInner {
+    border: 1px solid #bfdbfe !important;
+    background: #eff6ff !important;
+}
+
+.vaReadPolicyAction .sapMBtnContent {
+    margin-left: 18px;
+    color: #1d4ed8 !important;
+}
+
+.vaStartAssessmentAction .sapMBtnInner {
+    border: 0 !important;
+    background: var(--va-primary) !important;
+    box-shadow: 0 4px 10px rgba(29, 78, 216, 0.2);
+}
+
+.vaStartAssessmentAction .sapMBtnContent {
+    margin-left: 18px;
+    color: #fff !important;
+}
+
+.vaButtonSvg,
+.vaButtonSvg svg {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    display: block;
+    width: 20px;
+    height: 20px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.vaBookSvg {
+    left: calc(50% - 88px);
+}
+
+.vaTimerSvg {
+    left: calc(50% - 67px);
+}
+
+.vaReadPolicyAction.sapMBtn:hover .sapMBtnInner {
+    background: #dbeafe !important;
+}
+
+.vaStartAssessmentAction.sapMBtn:hover .sapMBtnInner {
+    transform: translateY(-1px);
+    box-shadow: 0 7px 16px rgba(29, 78, 216, 0.28);
+}
+
+.vaPolicyLoading {
+    width: 100%;
+}
+
+.vaPolicySkeletonGrid.sapMFlexBox {
+    display: grid !important;
+}
+
+.vaPolicySkeletonCard.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 314px;
+    padding: 24px 21px 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.06);
+}
+
+.vaSkeletonMeta.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.vaSkeletonIcon,
+.vaSkeletonPill,
+.vaSkeletonTarget,
+.vaSkeletonTitle,
+.vaSkeletonLine,
+.vaSkeletonStatus,
+.vaSkeletonButton {
+    display: block;
+    border-radius: 7px;
+    background: linear-gradient(100deg, #e6edf6 20%, #f6f9fc 45%, #e6edf6 70%);
+    background-size: 220% 100%;
+    animation: vaShimmer 1.4s ease-in-out infinite;
+}
+
+.vaSkeletonIcon.sapMText {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+}
+
+.vaSkeletonPill.sapMText {
+    width: 120px;
+    height: 25px;
+    border-radius: 999px;
+}
+
+.vaSkeletonTarget.sapMText {
+    width: 105px;
+    height: 24px;
+    margin-left: auto;
+    border-radius: 999px;
+}
+
+.vaSkeletonTitle.sapMText {
+    width: 70%;
+    height: 22px;
+    margin: 0 0 16px;
+}
+
+.vaSkeletonLine.sapMText {
+    width: 100%;
+    height: 13px;
+    margin-bottom: 8px;
+}
+
+.vaSkeletonLineShort.sapMText {
+    width: 72%;
+}
+
+.vaSkeletonStatus.sapMText {
+    width: 55%;
+    height: 13px;
+    margin: 14px 0 auto;
+}
+
+.vaSkeletonButton.sapMText {
+    width: 100%;
+    height: 44px;
+    margin-top: 10px;
+}
+
+.vaSkeletonButtonPrimary.sapMText {
+    background: linear-gradient(100deg, #bfd0f2 20%, #d7e3fa 45%, #bfd0f2 70%);
+    background-size: 220% 100%;
+}
+
+@keyframes vaShimmer {
+    to {
+        background-position: -220% 0;
+    }
+}
+
+.vaPolicyErrorState,
+.vaPolicyEmptyState {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 32px 24px;
+    border: 1px solid #d9e6f5;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.vaPolicyMessage {
+    margin-bottom: 14px;
+}
+
+.vaRetryButton.sapMBtn {
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.vaRetryButton .sapMBtnInner {
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.vaEmptyIcon,
+.vaEmptyIcon svg {
+    display: block;
+    width: 32px;
+    height: 32px;
+    margin-bottom: 12px;
+}
+
+.vaEmptyTitle.sapMTitle {
+    margin: 0 0 8px;
+    color: #0f294a;
+    font-size: 18px;
+}
+
+.vaStateText {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.vaVendorFooter.sapMFlexBox {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin: auto auto 0;
+    padding: 14px 0 16px;
+}
+
+.vaPolicyReaderDialog .sapMDialogScrollCont {
+    padding: 0;
+}
+
+.vaPolicyReaderContent.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    max-height: 70vh;
+    padding: 22px 26px;
+    overflow-y: auto;
+}
+
+.vaPolicyReaderHeading.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.vaPolicyReaderHeading svg,
+.vaPolicyReaderHeading .sapUiHtm {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+
+.vaPolicyReaderLead,
+.vaPolicyReaderSection,
+.vaPolicyReaderParagraph,
+.vaPolicyReaderSpacer {
+    display: block;
+    white-space: pre-wrap;
+}
+
+.vaPolicyReaderLead {
+    margin: 0 0 16px;
+    color: #0f294a;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.vaPolicyReaderSection {
+    margin: 18px 0 8px;
+    color: #0f294a;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.vaPolicyReaderParagraph {
+    margin-bottom: 8px;
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.vaPolicyReaderSpacer {
+    min-height: 8px;
+}
+
+.vaPolicyReaderDialog .sapMBtnInner {
+    border-radius: 8px;
+    background: var(--va-primary);
+}
+
+.vaWorkspace {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(100vh - 64px);
+    padding: 64px max(32px, calc((100% - 980px) / 2));
+}
+
+.vaWorkspaceCard {
+    box-sizing: border-box;
+    padding: 36px;
+    border: 1px solid var(--va-border);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.08);
+}
+
+.vaWorkspaceTitle.sapMTitle {
+    margin-bottom: 10px;
+    color: var(--va-ink);
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+@media (max-width: 900px) {
+    .vaPolicyGrid.sapMFlexBox {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 700px) {
+    .vaHeaderContent.sapMFlexBox {
+        padding: 0 12px;
+    }
+
+    .vaBrand.sapMFlexBox {
+        gap: 7px;
+    }
+
+    .vaBrandDivider,
+    .vaBrandSubtitle {
+        display: none !important;
+    }
+
+    .vaBrandName {
+        font-size: 16px;
+    }
+
+    .vaHeaderActions.sapMFlexBox {
+        gap: 8px;
+        padding-left: 8px;
+    }
+
+    .vaUserActions.sapMFlexBox {
+        gap: 5px;
+    }
+
+    .vaHeaderUser {
+        max-width: 82px;
+        font-size: 12px;
+    }
+
+    .vaVendorPage.sapMFlexBox {
+        padding: 24px 18px 0;
+    }
+
+    .vaWelcomeBanner.sapMFlexBox {
+        min-height: 0;
+        margin-bottom: 26px;
+        padding: 22px;
+    }
+
+    .vaWelcomeTitle.sapMTitle {
+        font-size: 28px;
+    }
+
+    .vaPolicySectionHeader {
+        margin-bottom: 16px;
+    }
+
+    .vaSectionTitle.sapMTitle {
+        font-size: 21px;
+    }
+
+    .vaPolicySkeletonGrid.sapMFlexBox,
+    .vaPolicyGrid.sapMFlexBox {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .vaPolicyCard.sapMFlexBox,
+    .vaPolicySkeletonCard.sapMFlexBox {
+        min-height: 314px;
+        padding: 22px 18px 18px;
+    }
+
+    .vaVendorFooter.sapMFlexBox {
+        padding: 14px 0 18px;
+    }
+
+    .vaLoginPage {
+        padding: 36px 18px 20px;
+    }
+
+    .vaHeroTitle.sapMTitle {
+        font-size: 30px;
+    }
+
+    .vaLoginContainer.sapMFlexBox {
+        gap: 14px;
+    }
+
+    .vaLoginCard {
+        flex-basis: 100%;
+        min-height: 290px;
+        padding: 24px;
+    }
+
+    .vaLoginFooter {
+        margin: auto -18px -20px;
+        padding: 14px 18px;
+    }
+
+    .vaWorkspace {
+        padding: 36px 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .vaHeaderActions.sapMFlexBox {
+        gap: 5px;
+    }
+
+    .vaConnectionStatus.sapMFlexBox {
+        gap: 5px;
+        padding: 6px 8px;
+    }
+
+    .vaAvatar {
+        flex-basis: 26px;
+        width: 26px;
+        height: 26px;
+        font-size: 12px;
+    }
+
+    .vaHeaderUser {
+        font-size: 11px;
+    }
+
+    .vaLogoutBtn.sapMBtn {
+        width: 72px;
+    }
+
+    .vaWelcomeBanner.sapMFlexBox {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+    }
+
+    .vaActiveCount.sapMFlexBox {
+        margin-left: 0;
+    }
+
+    .vaPolicyMetaRow.sapMFlexBox {
+        gap: 6px;
+    }
+
+    .vaPolicyMetaLeft.sapMFlexBox {
+        gap: 8px;
+    }
+
+    .vaPolicyId {
+        max-width: 125px;
+        font-size: 11px;
+    }
+
+    .vaTargetBadge {
+        padding: 5px 7px;
+        font-size: 9px;
+    }
+
+    .vaPolicyTitle.sapMTitle {
+        font-size: 18px;
+    }
+
+    .vaPolicySummary {
+        font-size: 14px;
+    }
+
+    .vaPolicyStatus.sapMFlexBox {
+        font-size: 12px;
+    }
+
+    .vaFooterItem,
+    .vaFooterSeparator {
+        font-size: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vaCard,
+    .vaPolicyCard,
+    .vaPrimaryAction .sapMBtnInner,
+    .vaSecondaryAction .sapMBtnInner,
+    .vaReadPolicyAction .sapMBtnInner,
+    .vaStartAssessmentAction .sapMBtnInner,
+    .vaSkeletonIcon,
+    .vaSkeletonPill,
+    .vaSkeletonTarget,
+    .vaSkeletonTitle,
+    .vaSkeletonLine,
+    .vaSkeletonStatus,
+    .vaSkeletonButton {
+        animation: none;
+        transition: none;
+    }
+}
+
+.vaPolicyReaderPage,
+.vaAssessmentPage {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: min(1204px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 28px 0 16px;
+}
+
+.vaReaderToolbar.sapMFlexBox {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+}
+
+.vaBackWrap.sapMFlexBox,
+.vaQuizExitWrap.sapMFlexBox {
+    position: relative;
+    align-items: center;
+}
+
+.vaBackButton.sapMBtn,
+.vaQuizExitButton.sapMBtn {
+    width: auto;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.vaBackButton .sapMBtnInner,
+.vaQuizExitButton .sapMBtnInner {
+    min-height: 38px;
+    padding-left: 30px;
+    border: 0 !important;
+    border-radius: 8px;
+    background: transparent !important;
+    color: var(--va-blue);
+    font-weight: 650;
+}
+
+.vaBackIcon,
+.vaBackIcon .sapUiHtm,
+.vaBackIcon svg {
+    position: absolute;
+    left: 8px;
+    display: block;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+
+.vaReaderPolicyPill.sapMText,
+.vaQuizPolicyPill.sapMText {
+    display: inline-flex;
+    max-width: 100%;
+    padding: 8px 13px;
+    overflow: hidden;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    background: var(--va-blue-pale);
+    color: #1e40af;
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vaReaderLoading,
+.vaQuizLoading {
+    display: flex;
+    gap: 18px;
+}
+
+.vaReaderSkeletonGrid.sapMFlexBox {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 24px;
+    min-height: 410px;
+}
+
+.vaReaderSkeleton.sapMText,
+.vaQuizSkeleton.sapMText {
+    display: block;
+    min-height: 18px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #e6edf7 25%, #f5f8fc 48%, #e6edf7 72%);
+    background-size: 220% 100%;
+    animation: vaReaderShimmer 1.4s ease-in-out infinite;
+}
+
+.vaReaderSkeletonShort.sapMText {
+    width: 45%;
+}
+
+.vaReaderSkeletonSidebar.sapMText,
+.vaReaderSkeletonBody.sapMText,
+.vaQuizSkeletonQuestion.sapMText,
+.vaQuizSkeletonOptions.sapMText {
+    min-height: 100%;
+    border: 1px solid var(--va-border);
+    background-color: #fff;
+}
+
+.vaReaderSkeletonBody.sapMText {
+    min-height: 410px;
+}
+
+.vaQuizSkeletonLabel.sapMText {
+    width: 24%;
+}
+
+.vaQuizSkeletonQuestion.sapMText {
+    min-height: 110px;
+}
+
+.vaQuizSkeletonOptions.sapMText {
+    min-height: 280px;
+}
+
+@keyframes vaReaderShimmer {
+    to {
+        background-position: -220% 0;
+    }
+}
+
+.vaReaderErrorState,
+.vaQuizErrorState {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 820px;
+    margin: 24px auto;
+}
+
+.vaReaderLayout.sapMFlexBox {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.8fr);
+    align-items: stretch;
+    gap: 24px;
+}
+
+.vaReaderSidebar.sapMFlexBox,
+.vaReaderContentCard.sapMFlexBox,
+.vaQuizPanel.sapMFlexBox {
+    box-sizing: border-box;
+    border: 1px solid var(--va-border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.07);
+}
+
+.vaReaderSidebar.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 18px;
+}
+
+.vaReaderSidebarEyebrow,
+.vaReaderSectionEyebrow,
+.vaQuizQuestionEyebrow.sapMText {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.11em;
+}
+
+.vaReaderSidebarEyebrow {
+    margin: 0 0 14px 4px;
+}
+
+.vaReaderSectionRow.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 7px 8px;
+}
+
+.vaReaderSectionNumber.sapMText {
+    display: flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.vaReaderSectionTitle.sapMText {
+    flex: 1;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.vaSectionReadCheck,
+.vaSectionReadCheck .sapUiHtm,
+.vaSectionReadCheck svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #2563eb;
+}
+
+.vaReaderProgressText.sapMText {
+    margin: auto 0 9px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.vaReaderProgressBar.sapMPI,
+.vaQuizProgressBar.sapMPI {
+    height: 7px;
+    border: 0;
+    border-radius: 999px;
+    background: #e8eef7;
+}
+
+.vaReaderProgressBar .sapMPIBar,
+.vaQuizProgressBar .sapMPIBar {
+    border-radius: 999px;
+    background: var(--va-blue);
+}
+
+.vaReaderContentCard.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    min-height: 490px;
+    padding: 28px 30px 22px;
+}
+
+.vaReaderContentHeader {
+    padding-bottom: 18px;
+    border-bottom: 1px solid #edf1f7;
+}
+
+.vaReaderSectionEyebrow {
+    margin-bottom: 8px;
+}
+
+.vaReaderSectionHeading.sapMTitle {
+    margin: 0;
+    color: var(--va-ink);
+    font-size: 24px;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.vaReaderClauses.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 22px 0;
+}
+
+.vaReaderClause.sapMFlexBox {
+    display: flex;
+    gap: 13px;
+}
+
+.vaReaderClauseNumber.sapMText {
+    flex: 0 0 46px;
+    color: var(--va-blue);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.65;
+}
+
+.vaReaderClauseText.sapMText {
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+.vaReaderAcknowledgement.sapMCb {
+    margin: 8px 0 14px;
+}
+
+.vaReaderAcknowledgement .sapMCbLabel {
+    color: #334155;
+    font-size: 13px;
+}
+
+.vaReaderAttemptMessage.sapMMsgStrip {
+    margin: 5px 0 12px;
+}
+
+.vaReaderNavigation.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid #edf1f7;
+}
+
+.vaReaderNextGroup.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.vaReaderAttemptNote.sapMText {
+    color: #64748b;
+    font-size: 11px;
+    text-align: right;
+}
+
+.vaReaderPrevious.sapMBtn,
+.vaReaderNextSection.sapMBtn {
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.vaReaderPrevious .sapMBtnInner,
+.vaReaderNextSection .sapMBtnInner {
+    min-height: 42px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 650;
+}
+
+.vaReaderStartWrap.sapMFlexBox {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.vaReaderStartButton.sapMBtn {
+    width: 184px;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.vaReaderStartButton .sapMBtnInner {
+    min-height: 44px;
+    padding-left: 38px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--va-primary);
+    color: #fff;
+    font-weight: 700;
+}
+
+.vaReaderStartButton.sapMBtnDisabled .sapMBtnInner {
+    background: #a9bad3;
+    color: #fff;
+    opacity: 0.72;
+}
+
+.vaVendorFooter.sapMFlexBox {
+    box-sizing: border-box;
+    width: min(1204px, calc(100% - 48px));
+    margin: 12px auto 0;
+    padding: 17px 0 20px;
+    border-top: 1px solid #d9e3ef;
+}
+
+.vaQuizTopRow.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.vaQuizExitButton .sapMBtnInner {
+    padding: 0 14px;
+    color: #1d4ed8;
+}
+
+.vaQuizTimerPill.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    background: #fff;
+    color: #1e40af;
+}
+
+.vaQuizTimerUrgent.sapMFlexBox {
+    border-color: #93c5fd;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.vaQuizTimerIcon,
+.vaQuizTimerIcon .sapUiHtm,
+.vaQuizTimerIcon svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+}
+
+.vaQuizTimerIcon svg circle,
+.vaQuizTimerIcon svg path {
+    stroke: #1d4ed8;
+}
+
+.vaQuizTimerUrgent .vaQuizTimerIcon svg circle,
+.vaQuizTimerUrgent .vaQuizTimerIcon svg path {
+    stroke: #1d4ed8;
+}
+
+.vaQuizTimerText.sapMText {
+    font-size: 13px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.vaQuizSubmissionWarning.sapMMsgStrip {
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+.vaAssessmentPage {
+    width: min(1344px, calc(100% - 48px));
+}
+
+.vaQuizProgressHeader.sapMFlexBox {
+    width: 100%;
+    max-width: 1344px;
+    margin: 4px auto 0;
+}
+
+.vaQuizPanel.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1344px;
+    min-height: 570px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.vaQuizQuestionEyebrow.sapMText {
+    margin-bottom: 13px;
+    color: var(--va-blue);
+}
+
+.vaQuizQuestionTitle.sapMTitle {
+    margin: 0 0 24px;
+    color: var(--va-ink);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+.vaQuizOptionRow.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 9px 15px;
+}
+
+.vaQuizRadio {
+    flex: 0 0 auto;
+}
+
+.vaQuizOptionLetter.sapMText {
+    display: flex;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #dbe3ee;
+    border-radius: 50%;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sapMLIBSelected .vaQuizOptionLetter.sapMText {
+    border-color: #bfdbfe;
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.vaQuizOptionText.sapMText {
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.vaQuizProgressRow.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    margin-bottom: 9px;
+}
+
+.vaQuizProgressLabel.sapMText {
+    color: #334155;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.vaQuizAnsweredLabel.sapMText {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.vaQuizProgressBar.sapMPI {
+    margin-bottom: 22px;
+}
+
+.vaQuizNavigation.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 18px;
+    border-top: 1px solid #edf1f7;
+}
+
+.vaQuizPreviousButton.sapMBtn,
+.vaQuizNextButton.sapMBtn,
+.vaQuizSubmitWrap.sapMFlexBox {
+    position: relative;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.vaQuizPreviousWrap.sapMFlexBox,
+.vaQuizNextWrap.sapMFlexBox {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.vaQuizPreviousButton.sapMBtn {
+    width: 112px;
+}
+
+.vaQuizPreviousButton .sapMBtnInner {
+    min-height: 44px;
+    padding-left: 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #475569;
+    font-weight: 650;
+}
+
+.vaQuizNextButton.sapMBtn,
+.vaQuizSubmitButton.sapMBtn {
+    width: 184px;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.vaQuizNextButton .sapMBtnInner,
+.vaQuizSubmitButton .sapMBtnInner {
+    min-height: 44px;
+    padding-right: 38px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--va-primary);
+    color: #fff;
+    font-weight: 700;
+}
+
+.vaQuizSubmitButton.sapMBtn {
+    width: 204px;
+}
+
+.vaQuizStepDots.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.vaQuizStepDot.sapMBtn {
+    width: 32px;
+    height: 32px;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.vaQuizStepDot .sapMBtnInner {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0;
+    border: 1px solid #dbe3ee;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+@media (max-width: 900px) {
+    .vaReaderLayout.sapMFlexBox,
+    .vaReaderSkeletonGrid.sapMFlexBox {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vaReaderContentCard.sapMFlexBox {
+        min-height: 420px;
+    }
+
+    .vaQuizPanel.sapMFlexBox {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .vaPolicyReaderPage,
+    .vaAssessmentPage {
+        width: calc(100% - 32px);
+        gap: 15px;
+        padding-top: 18px;
+    }
+
+    .vaReaderToolbar.sapMFlexBox {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .vaReaderSidebar.sapMFlexBox {
+        padding: 16px 13px;
+    }
+
+    .vaReaderContentCard.sapMFlexBox,
+    .vaQuizPanel.sapMFlexBox {
+        padding: 21px 17px;
+    }
+
+    .vaReaderNavigation.sapMFlexBox {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .vaReaderNextGroup.sapMFlexBox {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .vaReaderAttemptNote.sapMText {
+        text-align: left;
+    }
+
+    .vaReaderStartWrap.sapMFlexBox,
+    .vaReaderStartButton.sapMBtn {
+        width: 100%;
+    }
+
+    .vaQuizTopRow.sapMFlexBox {
+        justify-content: space-between;
+    }
+
+    .vaQuizPolicyPill.sapMText {
+        order: 3;
+        width: 100%;
+    }
+
+    .vaQuizNavigation.sapMFlexBox {
+        flex-wrap: wrap;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        order: 3;
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .vaReaderSectionHeading.sapMTitle,
+    .vaQuizQuestionTitle.sapMTitle {
+        font-size: 20px;
+    }
+
+    .vaReaderClause.sapMFlexBox {
+        gap: 8px;
+    }
+
+    .vaReaderClauseNumber.sapMText {
+        flex-basis: 39px;
+        font-size: 12px;
+    }
+
+    .vaReaderClauseText.sapMText,
+    .vaQuizOptionText.sapMText {
+        font-size: 13px;
+    }
+
+    .vaQuizNavigation.sapMFlexBox {
+        justify-content: center;
+    }
+
+    .vaQuizPreviousButton.sapMBtn,
+    .vaQuizNextButton.sapMBtn,
+    .vaQuizSubmitButton.sapMBtn {
+        width: 100%;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        gap: 0;
+    }
+
+    .vaQuizStepDot.sapMBtn {
+        width: 29px;
+    }
+
+    .vaQuizStepDot .sapMBtnInner {
+        min-width: 26px;
+        min-height: 26px;
+        font-size: 10px;
+    }
+}
+
+.zvaPage.sapMPage .sapMPageEnableScrolling {
+    height: 100%;
+    min-height: 100%;
+    overflow-y: auto;
+}
+
+.zvaPage .vaHeaderBar.sapMFlexBox {
+    flex: 0 0 64px;
+    margin: 0;
+}
+
+.vaHomeBody.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.vaVendorPage.sapMFlexBox {
+    flex: 1 0 auto;
+    min-height: 0;
+    padding-top: 24px;
+}
+
+.vaWorkspace {
+    flex: 1 0 auto;
+    min-height: 0;
+    padding-top: 48px;
+}
+
+.vaLoginPage.sapMFlexBox {
+    flex: 1 0 auto;
+    min-height: 0;
+    justify-content: center;
+    gap: 30px;
+    padding: 38px 24px;
+}
+
+.vaPolicyReaderPage.sapMFlexBox,
+.vaAssessmentPage.sapMFlexBox {
+    flex: 1 0 auto;
+    min-height: 0;
+    padding-top: 20px;
+}
+
+.vaVendorFooter.sapMFlexBox {
+    flex: 0 0 auto;
+    align-self: center;
+    margin: auto auto 0;
+    padding: 14px 0 18px;
+    border-top: 1px solid #d9e3ef;
+    background: transparent;
+}
+
+.vaHeaderUser {
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.vaStatusShort,
+.vaStatusMobile {
+    display: none !important;
+}
+
+.vaReaderToolbar.sapMFlexBox {
+    justify-content: flex-start;
+    gap: 14px;
+}
+
+.vaReaderSectionList.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 20px;
+}
+
+.vaReaderSectionItem.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.vaReaderSectionRow.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 6px 9px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+}
+
+.vaReaderSectionRowActive.sapMFlexBox {
+    border-color: #bfdbfe;
+    background: #eff6ff;
+}
+
+.vaReaderSectionRowRead:not(.vaReaderSectionRowActive) {
+    background: #fff;
+}
+
+.vaReaderSectionNumber.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 26px;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid #dbe3ee;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.vaReaderSectionNumberActive.sapMFlexBox,
+.vaReaderSectionNumberRead.sapMFlexBox {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+}
+
+.vaReaderNumberText.sapMText {
+    color: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.vaReaderSectionAction.sapMBtn {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: auto;
+    border: 0 !important;
+    background: transparent !important;
+    text-align: left;
+}
+
+.vaReaderSectionAction .sapMBtnInner {
+    display: flex;
+    justify-content: flex-start;
+    min-height: 32px;
+    height: auto;
+    padding: 2px 0;
+    border: 0 !important;
+    background: transparent !important;
+    color: #334155 !important;
+    text-align: left;
+    white-space: normal;
+}
+
+.vaReaderSectionAction .sapMBtnContent {
+    overflow: visible;
+    color: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: left;
+    text-overflow: clip;
+    white-space: normal;
+}
+
+.vaReaderSectionRowActive .vaReaderSectionAction .sapMBtnContent {
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+.vaSectionRowCheck.sapUiHtm {
+    display: block;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.vaSectionRowCheck svg {
+    border-radius: 50%;
+    background: #2563eb;
+}
+
+.vaReaderSectionNumberRead .zvaIcon svg {
+    width: 16px;
+    height: 16px;
+}
+
+.vaReaderContentCard.sapMFlexBox {
+    min-height: 500px;
+}
+
+.vaReaderSectionEyebrow.sapMText {
+    font-size: 12px;
+}
+
+.vaReaderSectionHeading.sapMTitle {
+    color: #0f294a;
+    font-size: 30px;
+    font-weight: 700;
+    text-transform: none;
+}
+
+.vaReaderClause.sapMFlexBox {
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid #e8edf4;
+}
+
+.vaReaderClause.sapMFlexBox:last-child {
+    border-bottom: 0;
+}
+
+.vaReaderClauseNumber.sapMText {
+    flex-basis: 48px;
+    color: #1d4ed8;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.vaReaderClauseText.sapMText {
+    color: #334155;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.vaReaderAcknowledgementBox.sapMFlexBox {
+    box-sizing: border-box;
+    min-height: 56px;
+    margin: 14px 0;
+    padding: 12px 16px;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    background: #eff6ff;
+}
+
+.vaReaderAcknowledgement.sapMCb {
+    margin: 0;
+}
+
+.vaReaderAcknowledgement .sapMCbLabel {
+    color: #1e3a8a;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.vaReaderNavigation.sapMFlexBox {
+    box-sizing: border-box;
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 16px;
+    overflow: hidden;
+}
+
+.vaReaderPreviousWrap.sapMFlexBox {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+}
+
+.vaReaderPrevious.sapMBtn,
+.vaReaderNextSection.sapMBtn {
+    width: auto;
+    min-width: 0;
+    height: 46px;
+}
+
+.vaReaderPrevious .sapMBtnInner {
+    padding: 0 16px;
+}
+
+.vaReaderNextGroup.sapMFlexBox {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 12px;
+}
+
+.vaReaderAttemptNote.sapMText {
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: right;
+}
+
+.vaReaderNextSection.sapMBtn {
+    margin-right: auto;
+}
+
+.vaReaderStartButton.sapMBtn {
+    width: auto;
+    min-width: 230px;
+    height: 48px;
+}
+
+.vaReaderStartButton .sapMBtnInner {
+    height: 48px;
+    padding: 0 24px;
+}
+
+.vaQuizTopRow.sapMFlexBox {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 20px;
+    width: 100%;
+}
+
+.vaQuizExitButton.sapMBtn {
+    width: auto;
+    height: 46px;
+}
+
+.vaQuizExitButton .sapMBtnInner {
+    min-height: 46px;
+    padding: 0 14px;
+}
+
+.vaQuizPolicyPill.sapMText {
+    justify-self: start;
+    max-width: min(680px, 100%);
+    font-size: 14px;
+}
+
+.vaQuizTimerWrap.sapMFlexBox {
+    justify-self: end;
+}
+
+.vaQuizSubmissionWarning.sapMMsgStrip {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1344px;
+    padding: 14px 18px;
+    border: 1px solid #fed7aa;
+    border-radius: 14px;
+    background: #fff7ed;
+    color: #7c2d12;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.vaQuizSubmissionWarning .sapMMsgStripMessage {
+    color: #7c2d12;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.vaQuizProgressRow.sapMFlexBox {
+    margin: 0 0 9px;
+}
+
+.vaQuizProgressLabel.sapMText,
+.vaQuizAnsweredLabel.sapMText {
+    font-size: 13px;
+}
+
+.vaQuizProgressBar.sapMPI {
+    margin-bottom: 0;
+}
+
+.vaQuizPanel.sapMFlexBox {
+    width: 100%;
+    min-height: 0;
+    padding: 34px 40px 24px;
+}
+
+.vaQuizQuestionEyebrow.sapMText {
+    font-size: 12px;
+}
+
+.vaQuizQuestionTitle.sapMTitle {
+    margin-bottom: 26px;
+    font-size: 30px;
+    line-height: 1.35;
+}
+
+.vaQuizOptionList.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 28px;
+}
+
+.zvaOptionRow.sapMFlexBox {
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    width: 100%;
+    height: 56px;
+    min-height: 56px;
+    padding: 0 18px;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fff;
+    color: #0f294a;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.zvaOptionRow:hover {
+    border-color: #60a5fa;
+    background-color: #f0f7ff;
+}
+
+.zvaOptionRow[data-selected="true"] {
+    border: 2px solid #1d4ed8;
+    background-color: #dbeafe;
+    color: #0f294a;
+    font-weight: 600;
+}
+
+.zvaOptionSelectedOverlay.sapMFlexBox {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    box-sizing: border-box;
+    border: 2px solid #1d4ed8;
+    border-radius: 10px;
+    background: #dbeafe;
+    pointer-events: none;
+}
+
+.zvaOptionRadioGlyph.sapMFlexBox {
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 0 0 18px;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #94a3b8;
+    border-radius: 50%;
+    background: #fff;
+}
+
+.zvaOptionRadioDot.sapMFlexBox {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: #1d4ed8;
+}
+
+.zvaOptionRow[data-selected="true"] .zvaOptionRadioGlyph {
+    border-color: #1d4ed8;
+}
+
+.zvaOptionLetter.sapMText {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    color: #0f294a;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.zvaOptionText.sapMText {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: #0f294a;
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: left;
+    white-space: normal;
+}
+
+.zvaOptionHitTarget.sapMBtn {
+    position: absolute;
+    box-sizing: border-box;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    width: auto;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.zvaOptionHitTarget .sapMBtnInner {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.zvaOptionRow:focus-within {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
+}
+
+.vaQuizNavigation.sapMFlexBox {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding-top: 18px;
+}
+
+.vaQuizPreviousWrap.sapMFlexBox {
+    justify-self: start;
+}
+
+.vaQuizNextWrap.sapMFlexBox,
+.vaQuizSubmitWrap.sapMFlexBox {
+    justify-self: end;
+}
+
+.vaQuizPreviousButton.sapMBtn,
+.vaQuizNextButton.sapMBtn,
+.vaQuizSubmitButton.sapMBtn {
+    width: auto;
+    min-width: 0;
+}
+
+.vaQuizPreviousButton .sapMBtnInner {
+    min-height: 46px;
+}
+
+.vaQuizNextButton.sapMBtn,
+.vaQuizSubmitButton.sapMBtn {
+    min-width: 230px;
+    height: 48px;
+}
+
+.vaQuizNextButton .sapMBtnInner,
+.vaQuizSubmitButton .sapMBtnInner {
+    height: 48px;
+    padding: 0 46px 0 24px;
+}
+
+.vaQuizStepDots.sapMFlexBox {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    gap: 10px;
+}
+
+.vaQuizStepDot.sapMBtn {
+    box-sizing: border-box;
+    flex: 0 0 28px;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    margin: 0;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.vaQuizStepDot .sapMBtnInner {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    min-height: 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid #dbe3ee;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.vaQuizStepDot[data-current="true"] .sapMBtnInner {
+    border: 2px solid #2563eb;
+    background: #fff;
+    color: #1d4ed8;
+}
+
+.vaQuizStepDot[data-answered="true"] .sapMBtnInner {
+    border-color: #2563eb;
+    background: #2563eb !important;
+    color: #fff !important;
+}
+
+.vaQuizStepDot[data-answered="true"] .sapMBtnContent {
+    color: #fff !important;
+}
+
+.zvaBtnPrimary.sapMBtn {
+    box-sizing: border-box;
+    min-width: 230px;
+    height: 48px;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.zvaBtnPrimary .sapMBtnInner {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 48px;
+    padding: 0 28px;
+    border: 0 !important;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #1d4ed8, #1e3a8a) !important;
+    color: #fff !important;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.zvaBtnPrimary:not(.sapMBtnDisabled):hover .sapMBtnInner {
+    filter: brightness(0.92);
+}
+
+.zvaBtnSecondary.sapMBtn {
+    box-sizing: border-box;
+    width: auto;
+    min-width: 0;
+    height: 46px;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.zvaBtnSecondary .sapMBtnInner {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    height: 46px;
+    padding: 0 18px;
+    border: 1px solid #bfdbfe !important;
+    border-radius: 8px;
+    background: #fff !important;
+    color: #1d4ed8 !important;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vaBackButton.zvaBtnSecondary .sapMBtnInner {
+    padding-left: 40px;
+}
+
+.vaReaderPrevious.zvaBtnSecondary .sapMBtnInner,
+.vaQuizPreviousButton.zvaBtnSecondary .sapMBtnInner {
+    padding-left: 40px;
+}
+
+.zvaBtnSecondary:not(.sapMBtnDisabled):hover .sapMBtnInner {
+    background: #eff6ff !important;
+}
+
+.zvaBtnPrimary.sapMBtnDisabled,
+.zvaBtnSecondary.sapMBtnDisabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.zvaBtnPrimary.sapMBtnDisabled .sapMBtnInner,
+.zvaBtnSecondary.sapMBtnDisabled .sapMBtnInner {
+    cursor: not-allowed;
+}
+
+.zvaIcon svg {
+    display: block;
+    flex: none;
+    width: 20px !important;
+    height: 20px !important;
+}
+
+@media (max-width: 900px) {
+    .vaReaderNavigation.sapMFlexBox,
+    .vaReaderNextGroup.sapMFlexBox {
+        flex-wrap: wrap;
+    }
+
+    .vaQuizNavigation.sapMFlexBox {
+        grid-template-columns: 1fr auto 1fr;
+        gap: 12px;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        gap: 5px;
+    }
+}
+
+@media (max-width: 700px) {
+    .vaHeaderContent.sapMFlexBox {
+        padding: 0 10px;
+    }
+
+    .vaHeaderActions.sapMFlexBox {
+        gap: 6px;
+        padding-left: 6px;
+    }
+
+    .vaConnectionStatus.sapMFlexBox {
+        gap: 5px;
+        padding: 5px 7px;
+    }
+
+    .vaStatusFull {
+        display: inline !important;
+        font-size: 10px;
+    }
+
+    .vaUserActions.sapMFlexBox {
+        gap: 5px;
+    }
+
+    .vaHeaderUser {
+        max-width: none;
+        font-size: 10px;
+    }
+
+    .vaAvatar {
+        flex-basis: 24px;
+        width: 24px;
+        height: 24px;
+    }
+
+    .vaReaderNavigation.sapMFlexBox {
+        flex-wrap: wrap;
+    }
+
+    .vaReaderNextGroup.sapMFlexBox {
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 600px) {
+    .vaQuizTopRow.sapMFlexBox {
+        grid-template-columns: auto 1fr;
+        gap: 10px;
+    }
+
+    .vaQuizPolicyPill.sapMText {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        max-width: 100%;
+    }
+
+    .vaQuizTimerWrap.sapMFlexBox {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .vaQuizPanel.sapMFlexBox {
+        padding: 22px 16px;
+    }
+
+    .vaQuizQuestionTitle.sapMTitle {
+        font-size: 22px;
+    }
+
+    .vaQuizNavigation.sapMFlexBox {
+        grid-template-columns: 1fr;
+        justify-items: stretch;
+    }
+
+    .vaQuizPreviousWrap.sapMFlexBox,
+    .vaQuizNextWrap.sapMFlexBox,
+    .vaQuizSubmitWrap.sapMFlexBox {
+        justify-self: stretch;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        justify-content: center;
+        order: 2;
+    }
+
+    .vaQuizPreviousButton.sapMBtn,
+    .vaQuizNextButton.sapMBtn,
+    .vaQuizSubmitButton.sapMBtn {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .vaHeaderContent.sapMFlexBox {
+        padding: 0 6px;
+    }
+
+    .vaBrand.sapMFlexBox {
+        gap: 5px;
+    }
+
+    .vaBrandLogo.sapMFlexBox {
+        flex-basis: 28px;
+        width: 28px;
+        height: 28px;
+    }
+
+    .vaHeaderLogoSvg,
+    .vaHeaderLogoSvg svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .vaBrandName {
+        font-size: 13px;
+    }
+
+    .vaHeaderActions.sapMFlexBox {
+        gap: 2px;
+        padding-left: 4px;
+    }
+
+    .vaConnectionStatus.sapMFlexBox {
+        gap: 3px;
+        padding: 3px 5px;
+    }
+
+    .vaStatusFull {
+        display: inline !important;
+        font-size: 9px;
+    }
+
+    .vaStatusShort {
+        display: none !important;
+    }
+
+    .vaStatusDot,
+    .vaStatusDot svg {
+        flex-basis: 8px;
+        width: 8px;
+        height: 8px;
+    }
+
+    .vaUserActions.sapMFlexBox {
+        gap: 2px;
+    }
+
+    .vaAvatar {
+        flex-basis: 20px;
+        width: 20px;
+        height: 20px;
+        font-size: 10px;
+    }
+
+    .vaHeaderUser {
+        max-width: none;
+        font-size: 9px;
+    }
+
+    .vaLogoutBtn.sapMBtn {
+        width: 64px;
+        min-width: 64px;
+        height: 30px;
+    }
+
+    .vaLogoutBtn .sapMBtnInner {
+        height: 30px;
+        padding: 0 4px;
+    }
+
+    .vaLogoutBtn .sapMBtnIcon {
+        width: 14px;
+        height: 14px;
+        margin-right: 3px;
+    }
+
+    .vaLogoutBtn .sapMBtnContent {
+        font-size: 9px;
+    }
+}
+
+.vaHeaderContent.sapMFlexBox {
+    max-width: 1200px;
+    padding: 0 24px;
+}
+
+.vaResultPage.sapMFlexBox,
+.vaAdminPage.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 20px;
+    width: min(1200px, 100%);
+    min-height: 0;
+    margin: 0 auto;
+    padding: 28px 24px 20px;
+}
+
+.vaResultPage.sapMFlexBox {
+    align-items: center;
+    justify-content: center;
+}
+
+.vaResultCard.sapMFlexBox,
+.vaResultErrorCard.sapMFlexBox,
+.vaResultSkeletonCard.sapMFlexBox,
+.vaAdminCard.sapMFlexBox,
+.vaAdminKpiCard.sapMFlexBox,
+.vaAdminErrorCard.sapMFlexBox,
+.vaAdminEmptyCard.sapMFlexBox {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.08);
+}
+
+.vaResultCard.sapMFlexBox::before,
+.vaResultErrorCard.sapMFlexBox::before,
+.vaAdminCard.sapMFlexBox::before,
+.vaAdminKpiCard.sapMFlexBox::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 4px;
+    background: #2563eb;
+    content: "";
+}
+
+.vaResultCard.sapMFlexBox {
+    align-items: center;
+    width: 100%;
+    max-width: 760px;
+    margin: auto;
+    padding: 34px 40px 30px;
+    text-align: center;
+}
+
+.vaResultEyebrow.sapMText {
+    margin: 0 0 8px;
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+.vaResultPolicyTitle.sapMTitle {
+    margin: 0 0 18px;
+    color: #0f294a;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.vaResultScoreRing.sapUiHtm,
+.vaResultScoreRing svg {
+    display: block;
+    flex: none;
+    width: 176px;
+    height: 176px;
+}
+
+.vaResultScoreRing.sapUiHtm {
+    margin: 4px auto 8px;
+}
+
+.vaResultStatusWrap.sapMFlexBox {
+    justify-content: center;
+    margin: 4px 0 18px;
+}
+
+.vaResultStatusPill.sapMText,
+.vaAdminStatusPill.sapMText {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 68px;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.vaResultPassPill.sapMText,
+.vaAdminPassPill.sapMText {
+    background: var(--va-pass-tint);
+    color: var(--va-pass-pill);
+}
+
+.vaResultFailPill.sapMText,
+.vaAdminFailPill.sapMText {
+    background: var(--va-fail-tint);
+    color: var(--va-fail-pill);
+}
+
+.vaResultDetails.sapMFlexBox {
+    box-sizing: border-box;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 22px;
+    width: 100%;
+    margin: 8px 0 20px;
+    text-align: left;
+}
+
+.vaResultDetailCell.sapMFlexBox {
+    min-width: 0;
+    gap: 3px;
+}
+
+.vaResultDetailLabel.sapMText {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.vaResultDetailValue.sapMText {
+    overflow-wrap: anywhere;
+    color: #0f294a;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.vaResultMessage.sapMFlexBox {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 52px;
+    margin: 0 0 10px;
+    padding: 12px 16px;
+    border: 1px solid;
+    border-radius: 10px;
+}
+
+.vaResultPassMessage.sapMFlexBox {
+    border-color: #99f6e4;
+    background: #f0fdfa;
+}
+
+.vaResultFailMessage.sapMFlexBox {
+    border-color: #fecdd3;
+    background: var(--va-fail-message);
+}
+
+.vaResultMessageText.sapMText {
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.55;
+    text-align: center;
+}
+
+.vaResultSavedNote.sapMText {
+    margin: 0 0 18px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.vaResultActions.sapMFlexBox {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.vaResultBackWrap.sapMFlexBox,
+.vaResultRetryWrap.sapMFlexBox {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+}
+
+.vaResultRetryButton.sapMBtn {
+    width: auto;
+    min-width: 220px;
+    height: 48px;
+}
+
+.vaResultRetryButton .sapMBtnInner {
+    height: 48px;
+    padding: 0 44px 0 24px;
+}
+
+.vaResultRetryIcon.sapUiHtm,
+.vaResultRetryIcon svg {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
+}
+
+.vaResultErrorCard.sapMFlexBox,
+.vaResultSkeletonCard.sapMFlexBox {
+    align-items: center;
+    width: 100%;
+    max-width: 760px;
+    margin: auto;
+    padding: 32px;
+    text-align: center;
+}
+
+.vaResultErrorTitle.sapMText {
+    margin: 0 0 8px;
+    color: #0f294a;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.vaResultErrorText.sapMText {
+    margin: 0 0 20px;
+    color: #475569;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.vaResultSkeleton.sapMText,
+.vaAdminKpiSkeleton.sapMText,
+.vaAdminCardSkeleton.sapMText {
+    border-radius: 8px;
+    background: linear-gradient(90deg, #e8eef6 25%, #f5f8fc 50%, #e8eef6 75%);
+    background-size: 200% 100%;
+    animation: vaAdminShimmer 1.35s ease-in-out infinite;
+}
+
+.vaResultSkeletonEyebrow.sapMText {
+    width: 150px;
+    height: 14px;
+    margin: 0 0 14px;
+}
+
+.vaResultSkeletonTitle.sapMText {
+    width: 72%;
+    height: 30px;
+    margin: 0 0 22px;
+}
+
+.vaResultSkeletonRing.sapMText {
+    width: 176px;
+    height: 176px;
+    margin: 0 0 20px;
+    border-radius: 50%;
+}
+
+.vaResultSkeletonDetails.sapMText,
+.vaResultSkeletonMessage.sapMText {
+    width: 100%;
+    height: 60px;
+    margin: 0 0 14px;
+}
+
+.vaAdminPage.sapMFlexBox {
+    gap: 16px;
+    padding-top: 22px;
+}
+
+.vaAdminTitleRow.sapMFlexBox {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    width: 100%;
+    margin: 0 0 2px;
+}
+
+.vaAdminTitleCopy.sapMFlexBox {
+    min-width: 0;
+    gap: 4px;
+}
+
+.vaAdminTitle.sapMTitle {
+    margin: 0;
+    color: #0f294a;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.vaAdminSubtitle.sapMText {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.vaAdminRefresh.sapMBtn {
+    min-width: 96px;
+}
+
+.vaAdminContent.sapMFlexBox,
+.vaAdminLoading.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.vaAdminKpiGrid.sapMFlexBox {
+    box-sizing: border-box;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.vaAdminKpiCard.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 76px;
+    padding: 16px 16px 12px;
+}
+
+.vaAdminKpiLabel.sapMText {
+    margin: 0 0 5px;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.vaAdminKpiValue.sapMText {
+    color: #0f294a;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.05;
+}
+
+.vaAdminCard.sapMFlexBox {
+    width: 100%;
+    padding: 20px;
+}
+
+.vaAdminChartCard.sapMFlexBox,
+.vaAdminHistoryCard.sapMFlexBox {
+    gap: 10px;
+}
+
+.vaAdminCardTitle.sapMTitle {
+    margin: 0;
+    color: #0f294a;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.vaAdminLegend.sapMFlexBox {
+    gap: 14px;
+    margin: -2px 0 2px;
+}
+
+.vaAdminLegendItem.sapMFlexBox {
+    gap: 6px;
+}
+
+.vaAdminLegendSwatch.sapMText {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+}
+
+.vaAdminPassSwatch.sapMText {
+    background: var(--va-pass-main);
+}
+
+.vaAdminFailSwatch.sapMText {
+    background: var(--va-fail-main);
+}
+
+.vaAdminLegendLabel.sapMText {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.vaAdminPolicyBars.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+
+.vaAdminPolicyBarRow.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+}
+
+.vaAdminPolicyBarTitle.sapMFlexBox {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 3px;
+}
+
+.vaAdminPolicyId.sapMText,
+.vaAdminPolicyName.sapMText {
+    color: #0f294a;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.vaAdminAttemptsLabel.sapMText {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.vaAdminStackedBar.sapMFlexBox {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    min-width: 0;
+    height: 22px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: #f1f5f9;
+}
+
+.vaAdminBarSegment.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+.vaAdminBarPassed.sapMFlexBox {
+    background: linear-gradient(90deg, var(--va-pass-main), var(--va-pass-dark));
+}
+
+.vaAdminBarFailed.sapMFlexBox {
+    background: linear-gradient(90deg, var(--va-fail-main), var(--va-fail-dark));
+}
+
+.vaAdminBarLabel.sapMText {
+    overflow: hidden;
+    padding: 0 8px;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vaAdminEmptyCard.sapMFlexBox,
+.vaAdminErrorCard.sapMFlexBox {
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 120px;
+    padding: 24px;
+}
+
+.vaAdminEmptyText.sapMText {
+    color: #64748b;
+    font-size: 15px;
+}
+
+.vaAdminErrorText.sapMText {
+    margin: 0 0 14px;
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.vaAdminFilters.sapMFlexBox {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin: 0 0 4px;
+}
+
+.vaAdminSearch.sapMInputBase {
+    flex: 1 1 320px;
+    min-width: min(100%, 280px);
+    max-width: 520px;
+}
+
+.vaAdminSearch .sapMInputBaseContentWrapper,
+.vaAdminStatusSelect .sapMSlt {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.vaAdminStatusFilter.sapMFlexBox {
+    gap: 8px;
+}
+
+.vaAdminFilterLabel.sapMText {
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vaAdminStatusSelect.sapMSlt {
+    min-width: 118px;
+}
+
+.vaAdminTableScroll.sapMFlexBox {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.vaAdminTableHeader.sapMFlexBox,
+.vaAdminTableRow.sapMFlexBox {
+    box-sizing: border-box;
+    display: grid !important;
+    grid-template-columns: 100px 140px 150px 70px 70px 80px 75px 130px 125px;
+    width: 940px;
+    min-width: 940px;
+}
+
+.vaAdminTableHeader.sapMFlexBox {
+    min-height: 34px;
+    background: #f1f5f9;
+}
+
+.vaAdminCell.sapMText,
+.vaAdminCell .sapMText {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 48px;
+    overflow: hidden;
+    padding: 0 10px;
+    color: #475569;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vaAdminTableHeader .vaAdminCell.sapMText {
+    height: 34px;
+    color: #475569;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.vaAdminTableRow.sapMFlexBox {
+    min-height: 48px;
+    border-bottom: 1px solid #edf1f6;
+    border-left: 3px solid transparent;
+    background: #fff;
+}
+
+.vaAdminTableRow[data-status="PASS"] {
+    border-left-color: var(--va-pass-light);
+}
+
+.vaAdminTableRow[data-status="FAIL"] {
+    border-left-color: var(--va-fail-light);
+}
+
+.vaAdminTableRow:last-child {
+    border-bottom: 0;
+}
+
+.vaAdminTableRow .vaAdminCellVendorId.sapMText {
+    color: #1e293b;
+    font-weight: 700;
+}
+
+.vaAdminTableRow .vaAdminCellPolicy.sapMText {
+    color: #475569;
+}
+
+.vaAdminCellStatus.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 8px;
+}
+
+.vaAdminStatusPill.sapMText {
+    min-width: 0;
+    padding: 4px 10px;
+    font-size: 10px;
+}
+
+.vaAdminNoMatches.sapMText {
+    display: block;
+    box-sizing: border-box;
+    width: 940px;
+    min-width: 940px;
+    padding: 18px 12px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
+}
+
+.vaAdminKpiSkeleton.sapMText {
+    min-height: 76px;
+}
+
+.vaAdminCardSkeleton.sapMText {
+    width: 100%;
+    height: 180px;
+}
+
+@keyframes vaAdminShimmer {
+    0% {
+        background-position: 100% 0;
+    }
+
+    100% {
+        background-position: -100% 0;
+    }
+}
+
+@media (max-width: 900px) {
+    .vaAdminKpiGrid.sapMFlexBox {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .vaHeaderContent.sapMFlexBox {
+        padding: 0 12px;
+    }
+
+    .vaResultPage.sapMFlexBox,
+    .vaAdminPage.sapMFlexBox {
+        width: 100%;
+        padding: 22px 16px 16px;
+    }
+
+    .vaAdminTitle.sapMTitle {
+        font-size: 26px;
+    }
+
+    .vaAdminKpiGrid.sapMFlexBox {
+        gap: 10px;
+    }
+
+    .vaAdminKpiCard.sapMFlexBox {
+        min-height: 72px;
+        padding: 14px 12px 10px;
+    }
+
+    .vaAdminKpiValue.sapMText {
+        font-size: 27px;
+    }
+
+    .vaAdminCard.sapMFlexBox {
+        padding: 17px 14px;
+    }
+
+    .vaAdminSearch.sapMInputBase {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .vaResultCard.sapMFlexBox {
+        padding: 28px 22px 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    .vaHeaderContent.sapMFlexBox {
+        padding: 0 6px;
+    }
+
+    .vaResultPage.sapMFlexBox,
+    .vaAdminPage.sapMFlexBox {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .vaResultCard.sapMFlexBox {
+        padding: 26px 16px 20px;
+    }
+
+    .vaResultPolicyTitle.sapMTitle {
+        font-size: 21px;
+    }
+
+    .vaResultDetails.sapMFlexBox {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .vaResultDetailValue.sapMText {
+        font-size: 14px;
+    }
+
+    .vaResultActions.sapMFlexBox {
+        flex-direction: column;
+    }
+
+    .vaResultBackWrap.sapMFlexBox,
+    .vaResultRetryWrap.sapMFlexBox,
+    .vaResultBackWrap .sapMBtn,
+    .vaResultRetryButton.sapMBtn {
+        width: 100%;
+    }
+
+    .vaAdminKpiGrid.sapMFlexBox {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .vaAdminKpiValue.sapMText {
+        font-size: 25px;
+    }
+
+    .vaAdminStatusFilter.sapMFlexBox {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+.vaVendorPage.sapMFlexBox {
+    padding-right: max(24px, calc((100% - 1200px) / 2));
+    padding-left: max(24px, calc((100% - 1200px) / 2));
+}
+
+.vaPolicySection.sapMFlexBox {
+    max-width: 1200px;
+}
+
+.vaPolicyReaderPage.sapMFlexBox,
+.vaAssessmentPage.sapMFlexBox {
+    width: min(1200px, calc(100% - 48px));
+}
+
+.vaLoginFooter,
+.vaVendorFooter.sapMFlexBox {
+    max-width: 1200px;
+}
+
+@media (max-width: 700px) {
+    .vaVendorPage.sapMFlexBox {
+        padding-right: 18px;
+        padding-left: 18px;
+    }
+
+    .vaPolicyReaderPage.sapMFlexBox,
+    .vaAssessmentPage.sapMFlexBox {
+        width: calc(100% - 32px);
+    }
+}
+
+.vaPolicyReaderPage.sapMFlexBox,
+.vaAssessmentPage.sapMFlexBox {
+    box-sizing: border-box;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.vaPolicyReaderPage.sapMFlexBox {
+    width: 94%;
+    max-width: 1280px;
+}
+
+.vaAssessmentPage.sapMFlexBox {
+    width: 92%;
+    max-width: 1200px;
+}
+
+.vaReaderSidebar.sapMFlexBox,
+.vaReaderContentCard.sapMFlexBox,
+.vaQuizPanel.sapMFlexBox {
+    box-sizing: border-box;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.vaReaderNavigation.sapMFlexBox {
+    box-sizing: border-box;
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 16px;
+}
+
+.vaReaderNextGroup.sapMFlexBox {
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 12px;
+}
+
+.vaReaderAttemptNote.sapMText {
+    flex: 1 1 180px;
+    min-width: 0;
+    white-space: normal;
+}
+
+.vaReaderStartWrap.sapMFlexBox {
+    flex: 0 0 auto;
+    min-width: 230px;
+}
+
+.vaReaderStartButton.sapMBtn {
+    width: 230px;
+    min-width: 230px;
+}
+
+.vaQuizProgressHeader.sapMFlexBox,
+.vaQuizPanel.sapMFlexBox {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1200px;
+}
+
+.vaQuizPanel.sapMFlexBox {
+    overflow: hidden;
+}
+
+.vaQuizStepDots.sapMFlexBox {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    gap: 10px;
+}
+
+.vaQuizStepDot.sapMBtn {
+    box-sizing: border-box;
+    flex: 0 0 28px;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+}
+
+.vaQuizStepDot .sapMBtnInner {
+    box-sizing: border-box;
+    min-width: 28px;
+    width: 28px;
+    min-height: 28px;
+    height: 28px;
+    padding: 0;
+}
+
+.zvaInlineIconButton .sapMBtnInner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding-right: 16px !important;
+    padding-left: 16px !important;
+}
+
+.zvaInlineIconButton .sapMBtnIcon,
+.zvaInlineIconButton .sapMBtnIcon .sapMBtnIconImage,
+.zvaInlineIconButton .sapMBtnIcon img {
+    box-sizing: border-box;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 0 !important;
+}
+
+.vaReaderStartButton.zvaInlineIconButton .sapMBtnIcon,
+.vaReaderStartButton.zvaInlineIconButton .sapMBtnIcon img {
+    flex-basis: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.sapMDialogBlockLayer {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9998 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 41, 74, 0.55) !important;
+    opacity: 1 !important;
+}
+
+.zvaExitConfirm.sapMDialog {
+    box-sizing: border-box;
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    z-index: 9999 !important;
+    display: block !important;
+    width: min(440px, calc(100vw - 32px)) !important;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    transform: translate(-50%, -50%) !important;
+    border-top: 4px solid #2563eb;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 20px 56px rgba(15, 41, 74, 0.24);
+}
+
+.zvaExitConfirm .sapMDialogTitle {
+    color: #0f294a;
+    font-weight: 700;
+}
+
+.zvaExitConfirm .sapMDialogSection {
+    padding: 24px;
+    background: #fff;
+}
+
+.zvaExitConfirm .sapMDialogText {
+    color: #334155;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.zvaExitConfirm .sapMBtn .sapMBtnInner {
+    min-height: 42px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.zvaExitConfirm .sapMBtnEmphasized .sapMBtnInner {
+    border-color: transparent;
+    background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+    color: #fff;
+}
+
+body:has(.zvaConfirmModal.sapMDialogOpen) #sap-ui-blocklayer-popup.sapUiBLy {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9998 !important;
+    background: rgba(15, 41, 74, 0.55) !important;
+    opacity: 1 !important;
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+}
+
+.zvaConfirmModal.sapMDialog {
+    box-sizing: border-box;
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    z-index: 9999 !important;
+    width: 420px !important;
+    max-width: 92vw;
+    max-height: calc(100vh - 32px);
+    overflow: hidden;
+    transform: translate(-50%, -50%) !important;
+    border-top: 4px solid #2563eb;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 20px 40px rgba(15, 41, 74, 0.22);
+}
+
+.zvaConfirmModal .sapMDialogTitleGroup {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 28px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #ffffff;
+}
+
+.zvaConfirmModal .sapMDialogTitle {
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #0f294a !important;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    line-height: 1.3;
+}
+
+.zvaConfirmModal .sapMDialogSection {
+    box-sizing: border-box;
+    padding: 20px 28px 24px;
+    background: #ffffff;
+}
+
+.zvaConfirmModal .sapMMsgBoxText {
+    margin: 0;
+    padding: 0;
+    color: #334155 !important;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 14.5px !important;
+    line-height: 1.5;
+}
+
+.zvaConfirmModal .sapMDialogFooter {
+    box-sizing: border-box;
+    padding: 12px 28px 24px;
+    border-top: 1px solid #f1f5f9;
+    background: #ffffff;
+}
+
+.zvaConfirmModal .sapMDialogFooter .sapMTB {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end !important;
+    gap: 12px;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.zvaConfirmModal .sapMDialogFooter .sapMTBSpacer,
+.zvaConfirmModal .sapMDialogFooter .sapMTBHiddenElement {
+    display: none !important;
+}
+
+.zvaConfirmModal .sapMDialogFooter button.sapMBtn {
+    box-sizing: border-box;
+    appearance: none;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 8px;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.zvaConfirmModal .sapMDialogFooter button.sapMBtn .sapMBtnInner {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 38px;
+    min-height: 38px;
+    padding: 0 18px;
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 8px;
+    background: #f8fafc !important;
+    color: #334155 !important;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: none !important;
+}
+
+.zvaConfirmModal .sapMDialogFooter button.sapMBtn .sapMBtnContent {
+    color: inherit !important;
+    font: inherit;
+}
+
+.zvaConfirmModal .sapMDialogFooter button.sapMBtn:not(.sapMBtnEmphasized):hover .sapMBtnInner {
+    background: #e2e8f0 !important;
+}
+
+.zvaConfirmModal .sapMDialogFooter button.sapMBtn .sapMBtnInner.sapMBtnEmphasized {
+    padding: 0 20px;
+    border: 0 !important;
+    background: linear-gradient(135deg, #2563eb, #1e3a8a) !important;
+    color: #ffffff !important;
+}
+
+.zvaConfirmModal .sapMDialogFooter button.sapMBtn .sapMBtnInner.sapMBtnEmphasized:hover {
+    background: #1d4ed8 !important;
+}
+
+@media (max-width: 1100px) {
+    .vaReaderNavigation.sapMFlexBox,
+    .vaReaderNextGroup.sapMFlexBox {
+        flex-wrap: wrap;
+    }
+
+    .vaReaderNextGroup.sapMFlexBox {
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 900px) {
+    .vaReaderNavigation.sapMFlexBox,
+    .vaReaderNextGroup.sapMFlexBox {
+        flex-wrap: wrap;
+    }
+
+    .vaQuizNavigation.sapMFlexBox {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .vaQuizPreviousWrap.sapMFlexBox {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .vaQuizNextWrap.sapMFlexBox,
+    .vaQuizSubmitWrap.sapMFlexBox {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+@media (max-width: 700px) {
+    .vaPolicyReaderPage.sapMFlexBox,
+    .vaAssessmentPage.sapMFlexBox {
+        width: calc(100% - 32px);
+    }
+
+    .vaReaderNavigation.sapMFlexBox {
+        flex-wrap: wrap;
+    }
+
+    .vaReaderNextGroup.sapMFlexBox {
+        flex: 1 1 100%;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 600px) {
+    .vaQuizNavigation.sapMFlexBox {
+        grid-template-columns: 1fr;
+    }
+
+    .vaQuizPreviousWrap.sapMFlexBox,
+    .vaQuizNextWrap.sapMFlexBox,
+    .vaQuizSubmitWrap.sapMFlexBox {
+        grid-column: 1;
+        grid-row: auto;
+        justify-self: stretch;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        grid-column: 1;
+        grid-row: auto;
+        justify-content: center;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        gap: 6px;
+    }
+}
+
+@media (max-width: 480px) {
+    .vaQuizStepDots.sapMFlexBox {
+        gap: 4px;
+    }
+}
+
+.vaQuizNavigation.sapMFlexBox {
+    display: grid !important;
+    grid-template-columns: 112px minmax(0, 1fr) 204px;
+    align-items: center;
+    justify-content: stretch;
+    flex-wrap: nowrap !important;
+    gap: 8px;
+}
+
+.vaQuizPreviousWrap.sapMFlexBox {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+}
+
+.vaQuizStepDots.sapMFlexBox {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+}
+
+.vaQuizNextWrap.sapMFlexBox,
+.vaQuizSubmitWrap.sapMFlexBox {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+}
+
+.vaReaderAcknowledgement.sapMCb {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+}
+
+.vaReaderAcknowledgement .sapMCbBg {
+    box-sizing: border-box;
+    flex: 0 0 24px;
+}
+
+.vaReaderAcknowledgement .sapMCbLabel {
+    display: block !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 12px;
+    white-space: normal !important;
+    line-height: 1.45;
+}
+
+.sapMMessageToast {
+    box-sizing: border-box;
+    max-width: calc(100vw - 32px);
+    padding: 12px 18px !important;
+    border: 1px solid #bfdbfe !important;
+    border-top: 3px solid #2563eb !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    color: #0f294a !important;
+    box-shadow: 0 12px 36px rgba(15, 41, 74, 0.2) !important;
+    font-family: 'Inter', system-ui, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+    .vaQuizStepDots.sapMFlexBox {
+        gap: 4px;
+    }
+}
+
+@media (max-width: 600px) {
+    .vaQuizNavigation.sapMFlexBox {
+        grid-template-columns: minmax(0, 1fr) 204px;
+        gap: 8px;
+    }
+
+    .vaQuizPreviousWrap.sapMFlexBox {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: stretch;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-self: center;
+    }
+
+    .vaQuizNextWrap.sapMFlexBox,
+    .vaQuizSubmitWrap.sapMFlexBox {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: stretch;
+    }
+}
+
+@media (max-width: 359px) {
+    .vaQuizNavigation.sapMFlexBox {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vaQuizPreviousWrap.sapMFlexBox,
+    .vaQuizStepDots.sapMFlexBox,
+    .vaQuizNextWrap.sapMFlexBox,
+    .vaQuizSubmitWrap.sapMFlexBox {
+        grid-column: 1;
+        justify-self: stretch;
+    }
+
+    .vaQuizPreviousWrap.sapMFlexBox {
+        grid-row: 1;
+    }
+
+    .vaQuizStepDots.sapMFlexBox {
+        grid-row: 2;
+    }
+
+    .vaQuizNextWrap.sapMFlexBox,
+    .vaQuizSubmitWrap.sapMFlexBox {
+        grid-row: 3;
+    }
+}
+
+.vaVendorHistorySection.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1204px;
+    margin: 0 auto 28px;
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    border-top: 4px solid #2563eb;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.08);
+}
+
+.vaVendorHistoryHeading.sapMFlexBox,
+.vaAdminDirectoryHeading.sapMFlexBox {
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.vaVendorHistoryList.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.vaVendorHistoryRow.sapMFlexBox {
+    box-sizing: border-box;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 70px 125px 70px 120px;
+    align-items: center;
+    gap: 12px;
+    min-height: 66px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.vaVendorHistoryRow.sapMFlexBox:last-child {
+    border-bottom: 0;
+}
+
+.vaVendorHistoryPolicy.sapMFlexBox {
+    min-width: 0;
+    gap: 3px;
+}
+
+.vaVendorHistoryTitle.sapMText {
+    overflow: hidden;
+    color: #0f294a;
+    font-size: 14px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vaVendorHistoryMeta.sapMText,
+.vaVendorHistoryDate.sapMText {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.vaVendorHistoryScore.sapMText {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.vaVendorHistoryStatus.sapMText {
+    justify-self: start;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.vaVendorHistoryStatus[data-status="PASS"] {
+    background: var(--va-pass-tint);
+    color: var(--va-pass-pill);
+}
+
+.vaVendorHistoryStatus[data-status="FAIL"] {
+    background: var(--va-fail-tint);
+    color: var(--va-fail-pill);
+}
+
+.vaVendorHistoryAction.sapMBtn {
+    width: 120px;
+}
+
+.vaVendorHistoryAction .sapMBtnInner {
+    min-height: 36px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+.vaHistoryLoading.sapMFlexBox,
+.vaHistoryEmpty.sapMFlexBox {
+    box-sizing: border-box;
+    min-height: 68px;
+    padding: 18px;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.vaHistoryStateText.sapMText {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.vaHistoryMessage.sapMMsgStrip {
+    margin: 0 0 12px;
+    border-radius: 8px;
+}
+
+.vaAdminVendorDirectoryCard.sapMFlexBox {
+    gap: 12px;
+}
+
+.vaAdminDirectoryHint.sapMText {
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.vaAdminVendorList.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.vaAdminVendorRow.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 48px;
+    padding: 6px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.vaAdminVendorRow[data-selected="true"] {
+    border-color: #60a5fa;
+    background: #eff6ff;
+}
+
+.vaAdminVendorSelect.sapMBtn {
+    min-width: 0;
+    flex: 1 1 auto;
+    text-align: left;
+}
+
+.vaAdminVendorSelect .sapMBtnInner {
+    justify-content: flex-start;
+    border: 0;
+    background: transparent;
+    color: #0f294a;
+    font-weight: 700;
+    text-align: left;
+}
+
+.vaAdminVendorStats.sapMText {
+    flex: 0 0 auto;
+    color: #64748b;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.vaAdminClearVendor.sapMBtn .sapMBtnInner {
+    min-height: 36px;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.vaAdminTableHeader.sapMFlexBox,
+.vaAdminTableRow.sapMFlexBox {
+    grid-template-columns: 100px 140px 150px 70px 70px 80px 75px 130px 125px 100px;
+    width: 1040px;
+    min-width: 1040px;
+}
+
+.vaAdminViewResult.sapMBtn {
+    width: 90px;
+    justify-self: center;
+}
+
+.vaAdminViewResult .sapMBtnInner {
+    min-height: 32px;
+    border: 1px solid #bfdbfe;
+    border-radius: 7px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+@media (max-width: 700px) {
+    .vaVendorHistorySection.sapMFlexBox {
+        padding: 16px;
+    }
+
+    .vaVendorHistoryHeading.sapMFlexBox {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .vaVendorHistoryRow.sapMFlexBox {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px 12px;
+        padding: 12px;
+    }
+
+    .vaVendorHistoryPolicy.sapMFlexBox {
+        grid-column: 1 / -1;
+    }
+
+    .vaVendorHistoryScore.sapMText {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .vaVendorHistoryDate.sapMText {
+        grid-column: 1;
+        grid-row: 3;
+    }
+
+    .vaVendorHistoryStatus.sapMText {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: end;
+    }
+
+    .vaVendorHistoryAction.sapMBtn {
+        grid-column: 2;
+        grid-row: 3;
+        justify-self: end;
+    }
+
+    .vaAdminVendorRow.sapMFlexBox {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 2px;
+    }
+}
+
+.vaAdminPage.sapMFlexBox {
+    width: 96%;
+    max-width: 1400px;
+    gap: 20px;
+    padding: 22px 0 24px;
+}
+
+.vaAdminPage .vaHeaderContent.sapMFlexBox {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1400px;
+    padding-right: 24px;
+    padding-left: 24px;
+}
+
+.vaAdminDashboard.sapMFlexBox,
+.vaAdminContent.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+}
+
+.vaAdminTitleRow.sapMFlexBox,
+.vaAdminToolbar.sapMFlexBox,
+.vaAdminCardHeading.sapMFlexBox,
+.vaAdminHistoryToolbar.sapMFlexBox {
+    gap: 12px;
+}
+
+.vaAdminTitleBlock.sapMFlexBox {
+    min-width: 0;
+    gap: 5px;
+}
+
+.vaAdminPageTitle.sapMTitle {
+    margin: 0;
+    color: #0f294a;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.vaAdminUpdatedAt.sapMText,
+.vaAdminSectionSubtitle.sapMText {
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.vaAdminToolbar.sapMFlexBox {
+    justify-content: flex-end;
+}
+
+.vaAdminToolbar .sapMSlt,
+.vaAdminHistoryToolbar .sapMSlt,
+.vaAdminHistoryToolbar .sapMSF .sapMSFF {
+    border-radius: 8px;
+}
+
+.vaAdminLoading.sapMFlexBox {
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    min-height: 180px;
+    padding: 24px;
+    border: 1px solid #d6e4f0;
+    border-radius: 14px;
+    background: #fff;
+    color: #475569;
+    text-align: center;
+}
+
+.vaAdminError.sapMMsgStrip {
+    box-sizing: border-box;
+    width: 100%;
+    border-radius: 10px;
+}
+
+.vaAdminKpiGrid.sapMFlexBox {
+    gap: 14px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.vaAdminKpiCard.sapMFlexBox {
+    min-height: 126px;
+    padding: 18px 18px 16px;
+}
+
+.vaAdminKpiHint.sapMText {
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.vaAdminCard.sapMFlexBox {
+    gap: 16px;
+    padding: 22px;
+}
+
+.vaAdminSectionTitle.sapMTitle {
+    margin: 0;
+    color: #0f294a;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.vaAdminLegend.sapMFlexBox,
+.vaAdminLegendItem.sapMFlexBox {
+    gap: 8px;
+}
+
+.vaAdminLegendItem.sapMFlexBox > .sapMText {
+    color: #475569;
+    font-size: 12px;
+}
+
+.vaAdminLegendDot.sapUiHtm,
+.vaAdminLegendDot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.vaAdminLegendPass {
+    background: #0d9488;
+}
+
+.vaAdminLegendFail {
+    background: #e11d48;
+}
+
+.vaAdminPolicyList.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+}
+
+.vaAdminPolicyRow.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.vaAdminPolicyHeading.sapMFlexBox {
+    gap: 8px;
+}
+
+.vaAdminPolicyName.sapMText {
+    color: #0f294a;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.vaAdminPolicyId.sapMText,
+.vaAdminAttemptCount.sapMText,
+.vaAdminPolicyRates.sapMFlexBox > .sapMText {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.vaAdminStackedBar.sapMFlexBox {
+    height: 28px;
+    border-radius: 7px;
+    background: #f1f5f9;
+}
+
+.vaAdminBarPassed.sapMFlexBox {
+    background: linear-gradient(90deg, #0d9488, #0f766e);
+}
+
+.vaAdminBarFailed.sapMFlexBox {
+    background: linear-gradient(90deg, #e11d48, #be123c);
+}
+
+.vaAdminBarLabel.sapMText {
+    max-width: 100%;
+    padding: 0 8px;
+    font-size: 11px;
+}
+
+.vaAdminEmptyChart.sapMText,
+.vaAdminEmptyTable.sapMText {
+    display: block;
+    padding: 18px 12px;
+    color: #64748b;
+    font-size: 13px;
+    text-align: center;
+}
+
+.vaAdminHistoryToolbar.sapMFlexBox {
+    width: 100%;
+    padding: 2px 0 4px;
+}
+
+.vaAdminHistoryToolbar .sapMSF {
+    flex: 1 1 24rem;
+    max-width: 24rem;
+}
+
+.vaAdminTableScroll.sapMFlexBox {
+    display: block;
+    max-width: 100%;
+}
+
+.vaAdminTableScroll .sapMListTbl {
+    min-width: 1260px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.vaAdminTableScroll .sapMListTblHeaderCell {
+    height: 44px;
+    background: #f1f5f9;
+}
+
+.vaAdminTableScroll .sapMListTblHeaderCell .sapMText {
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.vaAdminTableScroll .sapMListTblCell {
+    height: 48px;
+    border-bottom: 1px solid #edf1f6;
+    color: #334155;
+    font-size: 13px;
+}
+
+.vaAdminEvaluationRow[data-status="PASS"],
+.vaAdminEvaluationRow[data-status="PASSED"] {
+    border-left: 3px solid #2dd4bf;
+}
+
+.vaAdminEvaluationRow[data-status="FAIL"],
+.vaAdminEvaluationRow[data-status="FAILED"] {
+    border-left: 3px solid #fb7185;
+}
+
+.vaAdminStatusBadge.sapMObjStatus {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 58px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.vaAdminStatusBadge[data-status="PASS"],
+.vaAdminStatusBadge[data-status="PASSED"] {
+    background: #ccfbf1;
+}
+
+.vaAdminStatusBadge[data-status="PASS"] .sapMObjStatusText,
+.vaAdminStatusBadge[data-status="PASSED"] .sapMObjStatusText {
+    color: #115e59;
+}
+
+.vaAdminStatusBadge[data-status="FAIL"],
+.vaAdminStatusBadge[data-status="FAILED"] {
+    background: #ffe4e6;
+}
+
+.vaAdminStatusBadge[data-status="FAIL"] .sapMObjStatusText,
+.vaAdminStatusBadge[data-status="FAILED"] .sapMObjStatusText {
+    color: #9f1239;
+}
+
+@media (max-width: 900px) {
+    .vaAdminKpiGrid.sapMFlexBox {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .vaAdminPage.sapMFlexBox {
+        width: 100%;
+        padding: 18px 16px 20px;
+    }
+
+    .vaAdminPage .vaHeaderContent.sapMFlexBox {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    .vaAdminPageTitle.sapMTitle {
+        font-size: 26px;
+    }
+
+    .vaAdminToolbar.sapMFlexBox {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
+    .vaAdminKpiCard.sapMFlexBox {
+        min-height: 112px;
+        padding: 14px 12px;
+    }
+
+    .vaAdminKpiGrid.sapMFlexBox {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .vaAdminKpiValue.sapMText {
+        font-size: 26px;
+    }
+
+    .vaAdminCard.sapMFlexBox {
+        padding: 18px 14px;
+    }
+
+    .vaAdminHistoryToolbar .sapMSF {
+        flex-basis: 100%;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .vaAdminPage.sapMFlexBox {
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    .vaAdminPage .vaHeaderContent.sapMFlexBox {
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .vaAdminKpiGrid.sapMFlexBox {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+    }
+
+    .vaAdminKpiLabel.sapMText {
+        font-size: 10px;
+    }
+
+    .vaAdminKpiValue.sapMText {
+        font-size: 23px;
+    }
+
+    .vaAdminToolbar.sapMFlexBox > .sapMSlt {
+        width: 100% !important;
+    }
+}
+
+.vaAdminRoot,
+.vaAdminRoot .sapMText,
+.vaAdminRoot .sapMTitle,
+.vaAdminRoot .sapMBtnInner,
+.vaAdminRoot .sapMBtnContent,
+.vaAdminRoot .sapMInputBaseInner,
+.vaAdminRoot .sapMSFI,
+.vaAdminRoot .sapMSltLabel,
+.vaAdminRoot .sapMObjStatusText {
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.vaAdminRoot .vaAdminPageTitle.sapMTitle {
+    color: #0f294a;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.vaAdminRoot .vaAdminSectionTitle.sapMTitle {
+    color: #0f294a;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.vaAdminRoot .vaAdminPolicyId.sapMText,
+.vaAdminRoot .vaAdminPolicyName.sapMText {
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblHeaderCell .sapMText {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblCell,
+.vaAdminRoot .vaAdminTableScroll .sapMListTblCell .sapMText {
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 400;
+}
+
+.vaAdminRoot .vaAdminToolbar.sapMFlexBox {
+    display: inline-flex !important;
+    align-items: center;
+    flex: 0 0 auto;
+    flex-wrap: nowrap !important;
+    gap: 10px;
+    width: auto !important;
+    white-space: nowrap;
+}
+
+.vaAdminRoot .vaAdminToolbar .sapMBtn {
+    flex: 0 0 auto;
+    height: 36px;
+}
+
+.vaAdminRoot .vaAdminToolbar .sapMBtnInner {
+    box-sizing: border-box;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vaAdminRoot .vaAdminPolicyBarRow.sapMFlexBox {
+    display: block;
+    box-sizing: border-box;
+    padding: 12px 16px;
+    border-bottom: 1px solid #edf1f6;
+}
+
+.vaAdminRoot .vaAdminPolicyLine.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+}
+
+.vaAdminRoot .vaAdminPolicyInfo.sapMFlexBox {
+    flex: 0 0 260px;
+    width: 260px;
+    min-width: 0;
+}
+
+.vaAdminRoot .vaAdminPolicyBarWrap.sapMFlexBox {
+    flex: 1 1 0;
+    width: auto;
+    max-width: 520px;
+    min-width: 0;
+}
+
+.vaAdminRoot .vaAdminPolicyStats.sapMFlexBox {
+    flex: 0 0 180px;
+    width: 180px;
+    text-align: right;
+}
+
+.vaAdminRoot .vaAdminStackedBar.sapMFlexBox {
+    width: 100%;
+    height: 24px;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+@media (max-width: 900px) {
+    .vaAdminRoot .vaAdminPolicyLine.sapMFlexBox {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .vaAdminRoot .vaAdminPolicyInfo.sapMFlexBox,
+    .vaAdminRoot .vaAdminPolicyBarWrap.sapMFlexBox,
+    .vaAdminRoot .vaAdminPolicyStats.sapMFlexBox {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: none;
+    }
+
+    .vaAdminRoot .vaAdminPolicyStats.sapMFlexBox {
+        align-items: flex-start;
+        text-align: left;
+    }
+}
+
+.vaAdminRoot .vaAdminPerformanceHeading.sapMFlexBox {
+    flex-wrap: nowrap;
+}
+
+.vaAdminRoot .vaAdminPerformanceHeading > .sapMFlexItem:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.vaAdminRoot .vaAdminLegend.sapMFlexBox {
+    display: inline-flex;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.vaAdminRoot .vaAdminHistoryHeading.sapMFlexBox {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 16px;
+}
+
+.vaAdminRoot .vaAdminHistoryToolbar.sapMFlexBox {
+    display: inline-flex;
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+}
+
+.vaAdminRoot .vaAdminHistoryToolbar .vaAdminSearch.sapMSF {
+    box-sizing: border-box;
+    flex: 0 0 280px;
+    width: 280px;
+    min-width: 280px;
+    max-width: 280px;
+    height: 38px;
+}
+
+.vaAdminRoot .vaAdminHistoryToolbar .vaAdminSearch .sapMSFF {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid #2563eb;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.vaAdminRoot .vaAdminHistoryToolbar .vaAdminSearch .sapMSFI {
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #0f294a;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 15px;
+}
+
+.vaAdminRoot .vaAdminHistoryToolbar .vaAdminSearch .sapMSFF:focus-within {
+    border-color: #1d4ed8;
+}
+
+.vaAdminRoot .vaAdminStatusFilters.sapMSegB {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: auto !important;
+    max-width: 100%;
+    min-width: 0;
+    height: 34px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.vaAdminRoot .vaAdminStatusFilters .sapMSegBBtnContainer {
+    display: inline-flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center;
+    gap: 10px;
+    width: auto !important;
+}
+
+.vaAdminRoot .vaAdminStatusFilters .sapMSegBBtn {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 34px;
+    cursor: pointer;
+}
+
+.vaAdminRoot .vaAdminStatusFilters .sapMSegBBtnInner {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vaAdminRoot .vaAdminStatusFilters .sapMSegBBtn:first-child.sapMSegBBtnSel .sapMSegBBtnInner {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.vaAdminRoot .vaAdminStatusFilters .sapMSegBBtn:nth-child(2):hover .sapMSegBBtnInner {
+    border-color: #0d9488;
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
+.vaAdminRoot .vaAdminStatusFilters .sapMSegBBtn:nth-child(2).sapMSegBBtnSel .sapMSegBBtnInner {
+    border-color: #0d9488;
+    background: #0d9488;
+    color: #ffffff;
+}
+
+.vaAdminRoot .vaAdminStatusFilters .sapMSegBBtn:nth-child(3):hover .sapMSegBBtnInner {
+    border-color: #e11d48;
+    background: #ffe4e6;
+    color: #9f1239;
+}
+
+.vaAdminRoot .vaAdminStatusFilters .sapMSegBBtn:nth-child(3).sapMSegBBtnSel .sapMSegBBtnInner {
+    border-color: #e11d48;
+    background: #e11d48;
+    color: #ffffff;
+}
+
+.vaAdminRoot .vaAdminTableScroll.sapMFlexBox {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+}
+
+.vaAdminRoot > .vaPolicySection.sapMFlexBox {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1200px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.vaAdminRoot .vaAdminTitleRow.sapMFlexBox,
+.vaAdminRoot .vaAdminFilters.sapMFlexBox,
+.vaAdminRoot .vaAdminPerformanceCard.sapMFlexBox,
+.vaAdminRoot .vaAdminHistoryCard.sapMFlexBox {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTbl {
+    width: 100% !important;
+    min-width: 920px;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblHeaderCell {
+    box-sizing: border-box;
+    height: auto;
+    padding: 12px 14px;
+    border-bottom: 2px solid #cbd5e1;
+    background-color: #e2e8f0;
+    white-space: nowrap;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblHeaderCell .sapMText {
+    color: #0f294a;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblCell {
+    border-bottom: 1px solid #e2e8f0;
+    color: #1e293b;
+    font-size: 13.5px;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblCell .sapMText {
+    color: #1e293b;
+    font-size: 13.5px;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblEmpty,
+.vaAdminRoot .vaAdminTableScroll .sapMListTblEmpty .sapMText,
+.vaAdminRoot .vaAdminTableScroll .sapMListTblNoData,
+.vaAdminRoot .vaAdminTableScroll .sapMListTblNoData .sapMText {
+    color: #475569;
+    text-align: center;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblEmpty .sapMText,
+.vaAdminRoot .vaAdminTableScroll .sapMListTblNoData .sapMText {
+    display: block;
+    padding: 28px;
+}
+
+.vaAdminRoot .vaAdminTableScroll .vaAdminEmptyText.sapMText {
+    display: block;
+    padding: 28px;
+    color: #475569;
+    text-align: center;
+}
+
+.vaAdminRoot .vaAdminBarLabel.sapMText {
+    font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+    .vaAdminRoot .vaAdminPerformanceHeading.sapMFlexBox {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 760px) {
+    .vaAdminRoot .vaAdminHistoryHeading.sapMFlexBox {
+        flex-wrap: wrap;
+    }
+
+    .vaAdminRoot .vaAdminHistoryToolbar.sapMFlexBox {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .vaAdminRoot .vaAdminHistoryToolbar .vaAdminSearch.sapMSF {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+.vaAdminRoot .vaAdminHistoryCard.sapMFlexBox {
+    overflow: visible;
+}
+
+.vaAdminRoot .vaAdminHistoryHeading.sapMFlexBox {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-right: 4px;
+}
+
+.vaAdminRoot .vaAdminHistoryToolbar.sapMFlexBox {
+    flex-wrap: wrap;
+    min-width: 0;
+    overflow: visible;
+}
+
+.vaAdminRoot .vaAdminTableScroll.sapMFlexBox {
+    max-height: 380px;
+    overflow-x: auto;
+    overflow-y: auto;
+}
+
+.vaAdminRoot .vaAdminTableScroll .sapMListTblHeaderCell {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #e2e8f0;
+}
+
+.vaAdminRoot .vaAdminViewResult.sapMBtn {
+    box-sizing: border-box;
+    width: auto !important;
+    min-width: 0;
+    height: 30px;
+    justify-self: center;
+    cursor: pointer;
+    appearance: none;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.vaAdminRoot .vaAdminViewResult .sapMBtnInner {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 14px;
+    border: 1px solid #2563eb !important;
+    border-radius: 999px;
+    background: #eff6ff !important;
+    color: #1d4ed8 !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.vaAdminRoot .vaAdminViewResult:not(.sapMBtnDisabled):hover .sapMBtnInner {
+    background: #2563eb !important;
+    color: #ffffff !important;
+}
+
+.vaAdminRoot .vaAdminStackedBar.sapMFlexBox {
+    display: flex;
+    align-items: stretch;
+    height: 34px;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.vaAdminRoot .vaAdminBarSegment.sapMFlexBox {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0 8px;
+    overflow: hidden;
+}
+
+.vaAdminRoot .vaAdminBarLabel.sapMText {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
