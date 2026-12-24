@@ -1,0 +1,128 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Dialog
+        id="questionAiDialog"
+        title="Generate Draft Questions with AI"
+        contentWidth="950px"
+        draggable="true"
+        resizable="true"
+        class="vaQuestionDialog">
+        <content>
+            <VBox class="vaQuestionDialogContent">
+                <MessageStrip
+                    text="{ai>/descriptionWarning}"
+                    type="Warning"
+                    showIcon="true"
+                    showCloseButton="false"
+                    visible="{= ${ai>/descriptionWarning} !== '' }"
+                    class="vaQuestionUploadMessage"/>
+                <HBox wrap="Wrap" class="vaQuestionAiSettings">
+                    <VBox class="vaQuestionFormField vaQuestionAiCountField">
+                        <Label text="Total Questions" required="true" labelFor="aiQuestionCount"/>
+                        <Input
+                            id="aiQuestionCount"
+                            value="{ai>/totalQuestions}"
+                            type="Number"
+                            min="1"
+                            max="30"
+                            required="true"/>
+                    </VBox>
+                    <VBox class="vaQuestionFormField vaQuestionAiDifficultyField">
+                        <Label text="Difficulty Preset"/>
+                        <Select selectedKey="{ai>/difficulty}">
+                            <items>
+                                <core:Item key="MIXED" text="MIXED"/>
+                                <core:Item key="EASY" text="EASY"/>
+                                <core:Item key="MEDIUM" text="MEDIUM"/>
+                                <core:Item key="HARD" text="HARD"/>
+                            </items>
+                        </Select>
+                    </VBox>
+                </HBox>
+                <VBox class="vaQuestionFormField">
+                    <Label text="Custom Natural-Language Prompt" labelFor="aiCustomPrompt"/>
+                    <TextArea
+                        id="aiCustomPrompt"
+                        value="{ai>/customPrompt}"
+                        rows="3"
+                        growing="true"
+                        growingMaxLines="7"
+                        placeholder="e.g., Generate 12 questions: 4 easy, 5 medium, and 3 hard focusing on password rules and phishing..."/>
+                </VBox>
+                <HBox class="vaQuestionAiGenerateToolbar" justifyContent="End">
+                    <Button
+                        text="Generate with AI"
+                        icon="sap-icon://lightbulb"
+                        type="Emphasized"
+                        press=".onGenerateAiDrafts"
+                        class="vaQuestionPrimaryAction"/>
+                </HBox>
+                <MessageStrip
+                    text="{ai>/status}"
+                    type="{ai>/statusType}"
+                    showIcon="true"
+                    showCloseButton="false"
+                    visible="{= ${ai>/status} !== '' }"
+                    class="vaQuestionAiStatus"/>
+                <VBox class="vaQuestionPromptPreview">
+                    <Label text="Structured Gemini prompt preview"/>
+                    <TextArea
+                        value="{ai>/promptPreview}"
+                        rows="5"
+                        growing="true"
+                        growingMaxLines="12"
+                        editable="false"
+                        placeholder="The structured request prompt will appear here."/>
+                </VBox>
+                <HBox class="vaQuestionAiPreviewHeading" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+                    <VBox>
+                        <Title text="Generated question preview" level="H3" class="vaAdminSectionTitle"/>
+                        <Text text="{ai>/previewCountText}" class="vaAdminSectionSubtitle"/>
+                    </VBox>
+                    <Button
+                        text="Save Selected as Drafts"
+                        icon="sap-icon://save"
+                        type="Emphasized"
+                        enabled="{= ${ai>/selectedCount} > 0 }"
+                        press=".onSaveSelectedAiDrafts"
+                        class="vaQuestionPrimaryAction"/>
+                </HBox>
+                <HBox class="vaQuestionUploadTableScroll">
+                    <Table
+                        id="aiQuestionPreviewTable"
+                        width="100%"
+                        items="{ai>/previewRows}"
+                        class="vaQuestionPreviewTable">
+                        <columns>
+                            <Column width="55px"><Text text="Use"/></Column>
+                            <Column width="80px"><Text text="Q. ID"/></Column>
+                            <Column width="200px"><Text text="Question"/></Column>
+                            <Column width="75px"><Text text="Correct"/></Column>
+                            <Column width="105px"><Text text="Difficulty"/></Column>
+                            <Column width="190px"><Text text="Validation"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem vAlign="Middle">
+                                <cells>
+                                    <CheckBox selected="{ai>selected}" enabled="{ai>isValid}" select=".onAiQuestionSelectionChange"/>
+                                    <Text text="{ai>QuestionId}"/>
+                                    <Text text="{ai>QuestionText}" tooltip="{ai>QuestionText}"/>
+                                    <Text text="{ai>CorrectOption}"/>
+                                    <Text text="{ai>Difficulty}"/>
+                                    <Text text="{ai>validationMessage}" class="vaQuestionValidationText"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                        <noData>
+                            <Text text="Generated questions will appear here when the Gemini endpoint is connected." class="vaAdminEmptyText"/>
+                        </noData>
+                    </Table>
+                </HBox>
+            </VBox>
+        </content>
+        <endButton>
+            <Button text="Close" press=".onCloseAiDialog"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

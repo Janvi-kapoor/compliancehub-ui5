@@ -1,0 +1,98 @@
+<mvc:View
+    controllerName="com.va.zvaadmindash.controller.AdminVendors"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <VBox width="100%" class="vaVendorsWorkspace">
+        <VBox class="vaAdminCard vaVendorsFilterCard">
+            <HBox wrap="Wrap" alignItems="End" class="vaVendorsFilters">
+                <VBox class="vaVendorFilterField vaVendorSearchField">
+                    <Label text="Search"/>
+                    <SearchField
+                        value="{vendors>/search}"
+                        placeholder="Search ID, name, or email"
+                        showSearchButton="false"
+                        liveChange=".onFilterChange"
+                        class="vaVendorSearch"/>
+                </VBox>
+                <VBox class="vaVendorFilterField">
+                    <Label text="Status"/>
+                    <Select
+                        selectedKey="{vendors>/statusFilter}"
+                        change=".onFilterChange"
+                        class="vaVendorStatusFilter">
+                        <items>
+                            <core:Item key="ALL" text="All statuses"/>
+                            <core:Item key="ACTIVE" text="Active"/>
+                            <core:Item key="INACTIVE" text="Inactive"/>
+                        </items>
+                    </Select>
+                </VBox>
+            </HBox>
+        </VBox>
+
+        <VBox class="vaAdminCard vaVendorsTableCard">
+            <HBox class="vaVendorsTableHeading" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+                <VBox>
+                    <Title text="Vendor accounts" level="H2" class="vaAdminSectionTitle"/>
+                    <Text text="{vendors>/resultCountText}" class="vaAdminSectionSubtitle"/>
+                </VBox>
+            </HBox>
+            <VBox visible="{vendors>/loading}" class="vaAdminLoading vaVendorLoading">
+                <BusyIndicator size="2rem"/>
+                <Text text="Loading vendors from SAP..."/>
+            </VBox>
+            <MessageStrip
+                text="{vendors>/error}"
+                type="Error"
+                showIcon="true"
+                showCloseButton="false"
+                visible="{= ${vendors>/error} !== '' }"
+                class="vaAdminError"/>
+            <HBox
+                class="vaVendorsTableScroll"
+                visible="{= !${vendors>/loading} &amp;&amp; ${vendors>/error} === '' }">
+                <Table
+                    id="vendorTable"
+                    width="100%"
+                    items="{vendors>/visibleRows}"
+                    class="vaVendorsTable">
+                    <columns>
+                        <Column width="105px"><Text text="Vendor ID"/></Column>
+                        <Column width="190px"><Text text="Vendor Name"/></Column>
+                        <Column width="130px"><Text text="Vendor Type"/></Column>
+                        <Column width="230px"><Text text="Email"/></Column>
+                        <Column width="145px"><Text text="Phone"/></Column>
+                        <Column width="110px" hAlign="Center"><Text text="Status"/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem vAlign="Middle" class="vaVendorRow">
+                            <cells>
+                                <Text text="{vendors>VendorId}"/>
+                                <Text text="{vendors>VendorName}" class="vaVendorNameCell"/>
+                                <Text text="{vendors>VendorType}"/>
+                                <Text text="{vendors>Email}"/>
+                                <Text text="{vendors>Phone}"/>
+                                <HBox alignItems="Center" justifyContent="Center">
+                                    <Text
+                                        text="{vendors>statusText}"
+                                        class="vaVendorStatusPill">
+                                        <customData>
+                                            <core:CustomData
+                                                key="active"
+                                                value="{vendors>IsActive}"
+                                                writeToDom="true"/>
+                                        </customData>
+                                    </Text>
+                                </HBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                    <noData>
+                        <Text text="{vendors>/emptyText}" class="vaAdminEmptyText"/>
+                    </noData>
+                </Table>
+            </HBox>
+        </VBox>
+    </VBox>
+</mvc:View>

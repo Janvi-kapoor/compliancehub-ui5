@@ -1,0 +1,101 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Dialog
+        id="questionEditDialog"
+        title="{questionForm>/dialogTitle}"
+        contentWidth="700px"
+        draggable="true"
+        resizable="true"
+        class="vaQuestionDialog">
+        <content>
+            <VBox class="vaQuestionDialogContent">
+                <HBox wrap="Wrap" class="vaQuestionFormGrid">
+                    <VBox class="vaQuestionFormField vaQuestionFormHalf">
+                        <Label text="Question ID" required="true" labelFor="questionIdInput"/>
+                        <Input
+                            id="questionIdInput"
+                            value="{questionForm>/QuestionId}"
+                            maxLength="10"
+                            editable="{= !${questionForm>/isEdit} }"
+                            required="true"
+                            placeholder="Up to 10 characters"/>
+                    </VBox>
+                    <VBox class="vaQuestionFormField vaQuestionFormHalf">
+                        <Label text="Difficulty" required="true" labelFor="questionDifficultyInput"/>
+                        <Select
+                            id="questionDifficultyInput"
+                            selectedKey="{questionForm>/Difficulty}">
+                            <items>
+                                <core:Item key="EASY" text="EASY"/>
+                                <core:Item key="MEDIUM" text="MEDIUM"/>
+                                <core:Item key="HARD" text="HARD"/>
+                            </items>
+                        </Select>
+                    </VBox>
+                    <VBox class="vaQuestionFormField vaQuestionFormFull">
+                        <Label text="Question Text" required="true" labelFor="questionTextInput"/>
+                        <TextArea
+                            id="questionTextInput"
+                            value="{questionForm>/QuestionText}"
+                            rows="3"
+                            growing="true"
+                            required="true"
+                            placeholder="Enter the question"/>
+                    </VBox>
+                    <VBox class="vaQuestionFormField vaQuestionFormHalf">
+                        <Label text="Option A" required="true" labelFor="questionOptionAInput"/>
+                        <Input
+                            id="questionOptionAInput"
+                            value="{questionForm>/OptionA}"
+                            maxLength="255"
+                            required="true"/>
+                    </VBox>
+                    <VBox class="vaQuestionFormField vaQuestionFormHalf">
+                        <Label text="Option B" required="true" labelFor="questionOptionBInput"/>
+                        <Input
+                            id="questionOptionBInput"
+                            value="{questionForm>/OptionB}"
+                            maxLength="255"
+                            required="true"/>
+                    </VBox>
+                    <VBox class="vaQuestionFormField vaQuestionFormHalf">
+                        <Label text="Option C" required="true" labelFor="questionOptionCInput"/>
+                        <Input
+                            id="questionOptionCInput"
+                            value="{questionForm>/OptionC}"
+                            maxLength="255"
+                            required="true"/>
+                    </VBox>
+                    <VBox class="vaQuestionFormField vaQuestionFormHalf">
+                        <Label text="Option D" required="true" labelFor="questionOptionDInput"/>
+                        <Input
+                            id="questionOptionDInput"
+                            value="{questionForm>/OptionD}"
+                            maxLength="255"
+                            required="true"/>
+                    </VBox>
+                    <VBox class="vaQuestionFormField vaQuestionFormHalf">
+                        <Label text="Correct Option" required="true" labelFor="questionCorrectOptionInput"/>
+                        <Select
+                            id="questionCorrectOptionInput"
+                            selectedKey="{questionForm>/CorrectOption}">
+                            <items>
+                                <core:Item key="A" text="A"/>
+                                <core:Item key="B" text="B"/>
+                                <core:Item key="C" text="C"/>
+                                <core:Item key="D" text="D"/>
+                            </items>
+                        </Select>
+                    </VBox>
+                </HBox>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Save as Draft" type="Emphasized" press=".onSaveQuestion"/>
+        </beginButton>
+        <endButton>
+            <Button text="Cancel" press=".onCancelQuestion"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

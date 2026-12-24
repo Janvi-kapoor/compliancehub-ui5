@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
-    "sap/m/MessageToast"
-], (Controller, JSONModel, MessageBox, MessageToast) => {
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/service/vendorNotifications"
+], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications) => {
     "use strict";
 
     const SVG_ICONS = {
@@ -21,6 +22,14 @@ sap.ui.define([
 
     function toSvgDataUri(sSvg) {
         return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(sSvg);
+    }
+
+    function isLocalDemoEnabled() {
+        const sHostname = window.location.hostname;
+        const bLocalHost = sHostname === "localhost" ||
+            sHostname === "127.0.0.1" ||
+            sHostname === "[::1]";
+        return bLocalHost;
     }
 
     function formatPolicySummary(sPolicyId, sPolicyText) {
@@ -62,9 +71,11 @@ sap.ui.define([
                 screen: "login",
                 vendorId: "",
                 vendorInitial: "",
-                adminPin: "",
+                adminIdentifier: "",
                 userLabel: "",
                 headerSubtitle: "Vendor Governance Portal",
+                loginError: "",
+                loginBusy: false,
                 policies: [],
                 policyCount: 0,
                 hasPolicies: false,
@@ -81,6 +92,12 @@ sap.ui.define([
                 hasVendorHistory: false,
                 vendorHistoryLoading: false,
                 vendorHistoryError: "",
+                notifications: [],
+                hasNotifications: false,
+                unreadNotificationCount: 0,
+                hasUnreadNotifications: false,
+                notificationsLoading: false,
+                notificationsError: "",
                 backendState: "connecting",
                 backendStatusText: "S/4HANA Connecting",
                 backendDotSvg: this._createStatusDot("#60a5fa"),
@@ -104,6 +121,8 @@ sap.ui.define([
                 }
             });
             oOwner.setModel(oAppModel, "app");
+            oAppModel.setProperty("/demoMode", isLocalDemoEnabled());
+            this.getView().setModel(oOwner.getModel("sessionModel"), "sessionModel");
             oAppModel.setProperty("/iconUris", {
                 ...(oAppModel.getProperty("/iconUris") || {}),
                 arrowLeft: toSvgDataUri(SVG_ICONS.arrowLeft),
@@ -116,9 +135,6 @@ sap.ui.define([
             this._router = oOwner.getRouter();
             this._route = this._router.getRoute(this._isLoginView ? "RouteLogin" : "RouteView1");
             this._route.attachPatternMatched(this._onRoutePatternMatched, this);
-            if (this._isLoginView) {
-                this._loadVendors();
-            }
 
             const oModel = this._getServiceModel();
             if (!oModel) {
@@ -126,22 +142,39 @@ sap.ui.define([
                 return;
             }
 
+            if (oAppModel.getProperty("/demoMode")) {
+                oAppModel.setProperty("/backendState", "demo");
+                oAppModel.setProperty("/backendStatusText", "Local demo preview");
+                if (!this._isLoginView) {
+                    this._onRoutePatternMatched();
+                }
+                return;
+            }
+
             oModel.getMetaModel().requestObject("/")
                 .then(() => this._setBackendState("connected"))
                 .catch(() => this._setBackendState("error"));
+
+            if (!this._isLoginView) {
+                this._onRoutePatternMatched();
+            }
         },
 
         onExit() {
             if (this._route) {
                 this._route.detachPatternMatched(this._onRoutePatternMatched, this);
             }
+            this._loginRequestId = (this._loginRequestId || 0) + 1;
             this._vendorRequestId = (this._vendorRequestId || 0) + 1;
             this._historyRequestId = (this._historyRequestId || 0) + 1;
-            [this._vendorBinding].concat(this._historyBindings || []).forEach((oBinding) => {
+            [this._loginBinding, this._vendorBinding]
+                .concat(this._policyBindings || [], this._historyBindings || [])
+                .forEach((oBinding) => {
                 if (oBinding) {
                     oBinding.destroy();
                 }
             });
+            vendorNotifications.destroy(this);
         },
 
         onAfterRendering() {
@@ -165,9 +198,6 @@ sap.ui.define([
 
             if (this._isLoginView) {
                 oApp.setProperty("/screen", "login");
-                if (!oApp.getProperty("/vendorsLoaded") && !oApp.getProperty("/vendorsLoading")) {
-                    this._loadVendors();
-                }
                 return;
             }
 
@@ -178,6 +208,22 @@ sap.ui.define([
             }
             if (sScreen !== "vendor") {
                 this._router.navTo("RouteLogin", {}, true);
+                return;
+            }
+
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            vendorNotifications.load(this);
+            if (oSession && oSession.getProperty("/demo") === true && isLocalDemoEnabled()) {
+                oApp.setProperty("/policies", []);
+                oApp.setProperty("/policyCount", 0);
+                oApp.setProperty("/hasPolicies", false);
+                oApp.setProperty("/policiesLoaded", true);
+                oApp.setProperty("/policiesLoading", false);
+                oApp.setProperty("/policiesError", "");
+                oApp.setProperty("/vendorHistory", []);
+                oApp.setProperty("/hasVendorHistory", false);
+                oApp.setProperty("/vendorHistoryLoading", false);
+                oApp.setProperty("/vendorHistoryError", "");
                 return;
             }
 
@@ -232,144 +278,178 @@ sap.ui.define([
             return oModel;
         },
 
-        _loadVendors() {
+        async _authenticate(sRole) {
             const oApp = this.getView().getModel("app");
-            if (oApp.getProperty("/vendorsLoading")) {
+            const bIsAdmin = sRole === "ADMIN";
+            const sInputPath = bIsAdmin ? "/adminIdentifier" : "/enteredVendorId";
+            const sInput = String(oApp.getProperty(sInputPath) || "").trim();
+            if (!sInput) {
+                oApp.setProperty("/loginError", "Enter your " + (bIsAdmin ? "Admin" : "Vendor") +
+                    " ID or email.");
                 return;
             }
-            if (this._vendorBinding) {
-                this._vendorBinding.destroy();
-                this._vendorBinding = null;
+            if (oApp.getProperty("/loginBusy")) {
+                return;
             }
-
             const oModel = this._getServiceModel();
-            const iRequestId = (this._vendorRequestId || 0) + 1;
-            this._vendorRequestId = iRequestId;
-            oApp.setProperty("/vendors", []);
-            oApp.setProperty("/vendorsLoading", true);
-            oApp.setProperty("/vendorsError", "");
-            oApp.setProperty("/vendorsLoaded", false);
-
             if (!oModel) {
-                oApp.setProperty(
-                    "/vendorsError",
-                    "The SAP OData model is unavailable. Open the portal through its configured Fiori/UI5 server, not directly from index.html, to enable the /sap backend proxy."
-                );
-                oApp.setProperty("/vendorsLoading", false);
-                oApp.setProperty("/vendorsLoaded", true);
+                oApp.setProperty("/loginError",
+                    "The SAP OData service is unavailable. Open the portal through its configured Fiori/UI5 server.");
                 return;
             }
 
-            const oBinding = oModel.bindList(
-                "/Vendors",
-                undefined,
-                undefined,
-                undefined,
-                {
-                    $select: "VendorId,VendorName,VendorType",
-                    $orderby: "VendorName asc"
+            const sEscapedInput = sInput.replace(/'/g, "''");
+            const sEntitySet = bIsAdmin ? "/Admin" : "/Vendors";
+            const sIdField = bIsAdmin ? "AdminId" : "VendorId";
+            const sSelect = bIsAdmin
+                ? "AdminId,Name,Email,Category,IsActive"
+                : "VendorId,VendorName,VendorType,Email,IsActive";
+            const sFilter = "IsActive eq 'X' and (" + sIdField + " eq '" + sEscapedInput +
+                "' or Email eq '" + sEscapedInput + "')";
+            const iRequestId = (this._loginRequestId || 0) + 1;
+            this._loginRequestId = iRequestId;
+            if (this._loginBinding) {
+                this._loginBinding.destroy();
+            }
+            const oBinding = oModel.bindList(sEntitySet, undefined, undefined, undefined, {
+                $select: sSelect,
+                $filter: sFilter
+            });
+            this._loginBinding = oBinding;
+            oApp.setProperty("/loginError", "");
+            oApp.setProperty("/loginBusy", true);
+
+            try {
+                const aContexts = await oBinding.requestContexts(0, 2);
+                if (iRequestId !== this._loginRequestId) {
+                    return;
                 }
-            );
-            this._vendorBinding = oBinding;
+                const oRecord = aContexts.length ? aContexts[0].getObject() : null;
+                if (!oRecord || oRecord.IsActive !== "X") {
+                    oApp.setProperty("/loginError", "No active " + (bIsAdmin ? "Admin" : "Vendor") +
+                        " record matches that ID or email.");
+                    return;
+                }
 
-            oBinding.requestContexts(0, 1000)
-                .then((aContexts) => {
-                    if (iRequestId !== this._vendorRequestId) {
-                        return;
+                const oSession = bIsAdmin
+                    ? {
+                        role: "ADMIN",
+                        adminId: String(oRecord.AdminId || ""),
+                        name: String(oRecord.Name || ""),
+                        email: String(oRecord.Email || ""),
+                        category: String(oRecord.Category || "")
                     }
-                    const aVendors = aContexts.map((oContext) => {
-                        const oVendor = oContext.getObject();
-                        return {
-                            VendorId: String(oVendor.VendorId || ""),
-                            VendorName: String(oVendor.VendorName || ""),
-                            VendorType: String(oVendor.VendorType || "")
-                        };
-                    }).filter((oVendor) => oVendor.VendorId && oVendor.VendorName);
-
-                    oApp.setProperty("/vendors", aVendors);
-                    oApp.setProperty(
-                        "/vendorsError",
-                        aVendors.length ? "" : "No vendor records are available in the SAP backend."
-                    );
-                    oApp.setProperty("/vendorsLoaded", true);
-                    this._setBackendState(aVendors.length ? "connected" : "error");
-                })
-                .catch((oError) => {
-                    if (iRequestId !== this._vendorRequestId) {
-                        return;
-                    }
-                    const iStatus = oError && (oError.status ||
-                        (oError.response && oError.response.statusCode));
-                    const sError = oError && oError.message ? oError.message : String(oError);
-                    oApp.setProperty(
-                        "/vendorsError",
-                        iStatus === 401 || iStatus === 403
-                            ? "The SAP backend requires authentication to load the vendor directory."
-                            : "Vendors could not be loaded from SAP. " + sError
-                    );
-                    oApp.setProperty("/vendorsLoaded", true);
-                    this._setBackendState("error");
-                })
-                .finally(() => {
-                    if (iRequestId !== this._vendorRequestId) {
-                        return;
-                    }
-                    oApp.setProperty("/vendorsLoading", false);
-                    if (this._vendorBinding === oBinding) {
-                        this._vendorBinding = null;
+                    : {
+                        role: "VENDOR",
+                        vendorId: String(oRecord.VendorId || ""),
+                        vendorName: String(oRecord.VendorName || ""),
+                        vendorType: String(oRecord.VendorType || ""),
+                        email: String(oRecord.Email || "")
+                    };
+                this.getOwnerComponent().getModel("sessionModel").setData(oSession);
+                oApp.setProperty("/loginError", "");
+                if (bIsAdmin) {
+                    oApp.setProperty("/screen", "admin");
+                    this._router.navTo("RouteAdmin", {}, true);
+                } else {
+                    oApp.setProperty("/vendorId", oSession.vendorId);
+                    oApp.setProperty("/vendorName", oSession.vendorName);
+                    oApp.setProperty("/vendorInitial", oSession.vendorName.charAt(0).toUpperCase());
+                    oApp.setProperty("/userLabel", "Vendor: " + oSession.vendorId);
+                    oApp.setProperty("/headerSubtitle", "Vendor Governance Portal");
+                    oApp.setProperty("/screen", "vendor");
+                    oApp.setProperty("/policiesLoaded", false);
+                    this._router.navTo("RouteView1", {}, true);
+                }
+            } catch (oError) {
+                if (iRequestId !== this._loginRequestId) {
+                    return;
+                }
+                const iStatus = oError && (oError.status ||
+                    (oError.response && oError.response.statusCode));
+                oApp.setProperty("/loginError",
+                    iStatus === 401 || iStatus === 403
+                        ? "The SAP backend requires authentication. Sign in to your SAP system, then try again."
+                        : "Sign-in could not be verified against SAP. Check the connection and try again.");
+                this._setBackendState("error");
+            } finally {
+                if (iRequestId === this._loginRequestId) {
+                    oApp.setProperty("/loginBusy", false);
+                    if (this._loginBinding === oBinding) {
+                        this._loginBinding = null;
                         oBinding.destroy();
                     }
-                });
+                }
+            }
         },
 
         onVendorLogin() {
+            this._authenticate("VENDOR");
+        },
+
+        onAdminLogin() {
+            this._authenticate("ADMIN");
+        },
+
+        _startLocalDemo(sRole) {
+            if (!isLocalDemoEnabled()) {
+                return;
+            }
+
             const oApp = this.getView().getModel("app");
-            const sVendorId = String(oApp.getProperty("/enteredVendorId") || "")
-                .trim()
-                .toUpperCase();
-            const aVendors = oApp.getProperty("/vendors") || [];
-            if (!sVendorId) {
-                MessageToast.show("Enter your Vendor ID.");
-                return;
-            }
-            if (oApp.getProperty("/vendorsLoading")) {
-                MessageToast.show("Vendor verification is still loading. Please try again.");
-                return;
-            }
-            if (!oApp.getProperty("/vendorsLoaded") || oApp.getProperty("/vendorsError")) {
-                MessageToast.show("Vendor ID could not be verified against SAP. Try again when the service is available.");
+            const bIsAdmin = sRole === "ADMIN";
+            const oSession = bIsAdmin
+                ? {
+                    role: "ADMIN",
+                    adminId: "PREVIEW",
+                    name: "Admin Preview",
+                    email: "admin@compliancehub.com",
+                    category: "IT"
+                }
+                : {
+                    role: "VENDOR",
+                    vendorId: "LOCAL_PREVIEW",
+                    vendorName: "Local Vendor Preview",
+                    vendorType: "PREVIEW",
+                    email: "",
+                    demo: true
+                };
+            this.getOwnerComponent().getModel("sessionModel").setData(oSession);
+            oApp.setProperty("/loginError", "");
+            oApp.setProperty("/loginBusy", false);
+
+            if (bIsAdmin) {
+                oApp.setProperty("/screen", "admin");
+                this._router.navTo("RouteAdmin", {}, true);
                 return;
             }
 
-            const oVendor = aVendors.find((oItem) =>
-                oItem.VendorId.toUpperCase() === sVendorId);
-            if (!oVendor) {
-                MessageToast.show("That Vendor ID is not in the SAP vendor records.");
-                return;
-            }
-
-            const sResolvedVendorId = oVendor.VendorId;
-            oApp.setProperty("/vendorId", sResolvedVendorId);
-            oApp.setProperty("/vendorName", oVendor.VendorName);
-            oApp.setProperty("/vendorInitial", oVendor.VendorName.charAt(0).toUpperCase());
-            oApp.setProperty("/userLabel", "Vendor: " + sResolvedVendorId);
-            oApp.setProperty("/headerSubtitle", "Vendor Governance Portal");
+            oApp.setProperty("/vendorId", oSession.vendorId);
+            oApp.setProperty("/vendorName", oSession.vendorName);
+            oApp.setProperty("/vendorInitial", "L");
+            oApp.setProperty("/userLabel", "Vendor: Local Preview");
+            oApp.setProperty("/headerSubtitle", "Vendor Governance Portal · Demo");
             oApp.setProperty("/screen", "vendor");
-            oApp.setProperty("/policiesLoaded", false);
-            MessageToast.show("Welcome, " + oVendor.VendorName);
             this._router.navTo("RouteView1", {}, true);
         },
 
-        _loadVendorPolicies() {
+        onPreviewAdmin() {
+            this._startLocalDemo("ADMIN");
+        },
+
+        onPreviewVendor() {
+            this._startLocalDemo("VENDOR");
+        },
+
+        async _loadVendorPolicies() {
             const oApp = this.getView().getModel("app");
             const oModel = this._getServiceModel();
+            const sVendorId = String(oApp.getProperty("/vendorId") || "");
             const iRequestId = (this._policyRequestId || 0) + 1;
             this._policyRequestId = iRequestId;
 
-            if (this._policyBinding) {
-                this._policyBinding.destroy();
-                this._policyBinding = null;
-            }
+            (this._policyBindings || []).forEach((oBinding) => oBinding.destroy());
+            this._policyBindings = [];
 
             oApp.setProperty("/policies", []);
             oApp.setProperty("/policyCount", 0);
@@ -379,40 +459,74 @@ sap.ui.define([
             oApp.setProperty("/policiesLoading", true);
             this._setBackendState("connecting");
 
-            if (!oModel) {
+            if (!oModel || !sVendorId) {
                 oApp.setProperty("/policiesLoading", false);
-                oApp.setProperty("/policiesError", "The SAP OData service is not available. Please reload the portal.");
+                oApp.setProperty("/policiesError", !oModel
+                    ? "The SAP OData service is not available. Please reload the portal."
+                    : "The vendor session is unavailable. Sign in again to load assigned policies.");
                 oApp.setProperty("/policiesLoaded", true);
-                this._setBackendState("error");
+                if (!oModel) {
+                    this._setBackendState("error");
+                }
                 return;
             }
 
-            const oBinding = oModel.bindList(
-                "/Policies",
+            const sVendorKey = sVendorId.replace(/'/g, "''");
+            const oAssignmentsBinding = oModel.bindList(
+                "/PolicyAssignment",
                 undefined,
                 undefined,
                 undefined,
                 {
-                    $select: "PolicyId,PolicyTitle,PolicyText,TargetType,IsActive",
-                    $filter: "IsActive eq true"
+                    $select: "VendorId,PolicyId",
+                    $filter: "VendorId eq '" + sVendorKey + "'"
                 }
             );
-            this._policyBinding = oBinding;
-
-            oBinding.requestContexts(0, 100)
-                .then((aContexts) => {
-                    if (iRequestId !== this._policyRequestId) {
-                        return;
-                    }
-
-                    const aPolicies = aContexts.map((oContext) => {
-                        const oPolicy = oContext.getObject();
-                        const sPolicyText = (oPolicy.PolicyText || "").trim();
-                        const sTargetType = (oPolicy.TargetType || "").trim().toUpperCase();
-
+            this._policyBindings.push(oAssignmentsBinding);
+            try {
+                const aAssignmentContexts = await oAssignmentsBinding.requestContexts(0, 1000);
+                if (iRequestId !== this._policyRequestId) {
+                    return;
+                }
+                const aPolicyIds = Array.from(new Set(aAssignmentContexts.map((oContext) => {
+                    const oAssignment = oContext.getObject();
+                    return oAssignment.VendorId === sVendorId
+                        ? String(oAssignment.PolicyId || "")
+                        : "";
+                }).filter(Boolean)));
+                let aPolicyContexts = [];
+                if (aPolicyIds.length) {
+                    const sPolicyFilter = aPolicyIds.map((sPolicyId) =>
+                        "PolicyId eq '" + sPolicyId.replace(/'/g, "''") + "'"
+                    ).join(" or ");
+                    const oPoliciesBinding = oModel.bindList(
+                        "/Policy",
+                        undefined,
+                        undefined,
+                        undefined,
+                        {
+                            $select: "PolicyId,Title,Description,TargetType,IsActive,IsDeleted",
+                            $filter: "IsActive eq 'X' and IsDeleted ne 'X' and (" +
+                                sPolicyFilter + ")"
+                        }
+                    );
+                    this._policyBindings.push(oPoliciesBinding);
+                    aPolicyContexts = await oPoliciesBinding.requestContexts(0, 1000);
+                }
+                if (iRequestId !== this._policyRequestId) {
+                    return;
+                }
+                const aPolicies = aPolicyContexts.map((oContext) => oContext.getObject())
+                    .filter((oPolicy) =>
+                        oPolicy.IsActive === "X" &&
+                        oPolicy.IsDeleted !== "X" &&
+                        aPolicyIds.indexOf(String(oPolicy.PolicyId)) >= 0
+                    ).map((oPolicy) => {
+                        const sPolicyText = String(oPolicy.Description || "").trim();
+                        const sTargetType = String(oPolicy.TargetType || "").trim().toUpperCase();
                         return {
                             PolicyId: oPolicy.PolicyId,
-                            PolicyTitle: oPolicy.PolicyTitle,
+                            PolicyTitle: oPolicy.Title,
                             PolicyText: sPolicyText,
                             TargetLabel: sTargetType === "ALL"
                                 ? "ALL VENDORS"
@@ -427,44 +541,35 @@ sap.ui.define([
                             Summary: formatPolicySummary(oPolicy.PolicyId, sPolicyText)
                         };
                     });
-
-                    this._setBackendState("connected");
-                    oApp.setProperty("/policies", aPolicies);
-                    oApp.setProperty("/policyCount", aPolicies.length);
-                    oApp.setProperty("/hasPolicies", aPolicies.length > 0);
-                    oApp.setProperty("/policiesLoaded", true);
-                })
-                .catch((oError) => {
-                    if (iRequestId !== this._policyRequestId) {
-                        return;
-                    }
-
-                    const iStatus = oError && (oError.status ||
-                        (oError.response && oError.response.statusCode));
-                    const sError = oError && oError.message ? oError.message : String(oError);
-                    const bAuthenticationRequired = iStatus === 401 || iStatus === 403 ||
-                        /unauthorized|forbidden|authentication|\b401\b|\b403\b/i.test(sError);
-
-                    this._setBackendState("error");
-                    oApp.setProperty(
-                        "/policiesError",
-                        bAuthenticationRequired
-                            ? "The SAP backend requires authentication. Sign in to your SAP system, then try again."
-                            : "Policies could not be loaded from SAP. Check your connection and try again."
-                    );
-                    oApp.setProperty("/policiesLoaded", true);
-                })
-                .finally(() => {
-                    if (iRequestId !== this._policyRequestId) {
-                        return;
-                    }
-
+                this._setBackendState("connected");
+                oApp.setProperty("/policies", aPolicies);
+                oApp.setProperty("/policyCount", aPolicies.length);
+                oApp.setProperty("/hasPolicies", aPolicies.length > 0);
+                oApp.setProperty("/policiesLoaded", true);
+            } catch (oError) {
+                if (iRequestId !== this._policyRequestId) {
+                    return;
+                }
+                const iStatus = oError && (oError.status ||
+                    (oError.response && oError.response.statusCode));
+                const sError = oError && oError.message ? oError.message : String(oError);
+                const bAuthenticationRequired = iStatus === 401 || iStatus === 403 ||
+                    /unauthorized|forbidden|authentication|\b401\b|\b403\b/i.test(sError);
+                this._setBackendState("error");
+                oApp.setProperty(
+                    "/policiesError",
+                    bAuthenticationRequired
+                        ? "The SAP backend requires authentication. Sign in to your SAP system, then try again."
+                        : "Policies could not be loaded from SAP. Check your connection and try again."
+                );
+                oApp.setProperty("/policiesLoaded", true);
+            } finally {
+                if (iRequestId === this._policyRequestId) {
                     oApp.setProperty("/policiesLoading", false);
-                    if (this._policyBinding === oBinding) {
-                        this._policyBinding = null;
-                        oBinding.destroy();
-                    }
-                });
+                    this._policyBindings.forEach((oBinding) => oBinding.destroy());
+                    this._policyBindings = [];
+                }
+            }
         },
 
         _loadVendorHistory() {
@@ -589,6 +694,14 @@ sap.ui.define([
             this._loadVendorPolicies();
         },
 
+        onToggleNotifications(oEvent) {
+            vendorNotifications.toggle(this, oEvent);
+        },
+
+        onMarkNotificationRead(oEvent) {
+            vendorNotifications.markAsRead(this, oEvent);
+        },
+
         onReadPolicy(oEvent) {
             const oContext = oEvent.getSource().getBindingContext("app");
             const oPolicy = oContext && oContext.getObject();
@@ -616,30 +729,6 @@ sap.ui.define([
             });
         },
 
-        onAdminLogin() {
-            const oApp = this.getView().getModel("app");
-            const sPin = (oApp.getProperty("/adminPin") || "").trim();
-
-            if (sPin.toLowerCase() !== "admin") {
-                MessageToast.show("Invalid passcode. Please enter the admin passcode.");
-                return;
-            }
-
-            oApp.setProperty("/adminPin", "");
-            oApp.setProperty("/vendorId", "");
-            oApp.setProperty("/vendorName", "");
-            oApp.setProperty("/enteredVendorId", "");
-            oApp.setProperty("/vendorInitial", "A");
-            oApp.setProperty("/userLabel", "Admin");
-            oApp.setProperty("/headerSubtitle", "Admin Compliance Hub");
-            oApp.setProperty("/screen", "admin");
-            oApp.setProperty("/policies", []);
-            oApp.setProperty("/policyCount", 0);
-            oApp.setProperty("/hasPolicies", false);
-            MessageToast.show("Logged in as Compliance Admin");
-            this._router.navTo("RouteAdmin", {}, true);
-        },
-
         onLogout() {
             if (this._logoutDialogOpen) {
                 return;
@@ -656,12 +745,12 @@ sap.ui.define([
                         return;
                     }
                     const oApp = this.getView().getModel("app");
+                    vendorNotifications.clear(this);
+                    this.getOwnerComponent().getModel("sessionModel").setData({ role: "" });
                     this._policyRequestId = (this._policyRequestId || 0) + 1;
                     this._historyRequestId = (this._historyRequestId || 0) + 1;
-                    if (this._policyBinding) {
-                        this._policyBinding.destroy();
-                        this._policyBinding = null;
-                    }
+                    (this._policyBindings || []).forEach((oBinding) => oBinding.destroy());
+                    this._policyBindings = [];
                     (this._historyBindings || []).forEach((oBinding) => oBinding.destroy());
                     this._historyBindings = [];
                     oApp.setProperty("/screen", "login");
@@ -669,7 +758,8 @@ sap.ui.define([
                     oApp.setProperty("/vendorName", "");
                     oApp.setProperty("/enteredVendorId", "");
                     oApp.setProperty("/vendorInitial", "");
-                    oApp.setProperty("/adminPin", "");
+                    oApp.setProperty("/adminIdentifier", "");
+                    oApp.setProperty("/loginError", "");
                     oApp.setProperty("/userLabel", "");
                     oApp.setProperty("/headerSubtitle", "Vendor Governance Portal");
                     oApp.setProperty("/policies", []);

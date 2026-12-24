@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
-    "sap/m/MessageToast"
-], (Controller, JSONModel, MessageBox, MessageToast) => {
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/service/vendorNotifications"
+], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications) => {
     "use strict";
 
     function escapeODataLiteral(sValue) {
@@ -142,6 +143,15 @@ sap.ui.define([
                 this._route.detachPatternMatched(this._onRouteMatched, this);
             }
             this._destroyBindings();
+            vendorNotifications.destroy(this);
+        },
+
+        onToggleNotifications(oEvent) {
+            vendorNotifications.toggle(this, oEvent);
+        },
+
+        onMarkNotificationRead(oEvent) {
+            vendorNotifications.markAsRead(this, oEvent);
         },
 
         onAfterRendering() {
@@ -219,12 +229,12 @@ sap.ui.define([
             const sPolicyKey = escapeODataLiteral(sPolicyId);
             const sVendorKey = escapeODataLiteral(sVendorId);
             const oPolicyBinding = oModel.bindContext(
-                "/Policies('" + sPolicyKey + "')",
+                "/Policy('" + sPolicyKey + "')",
                 undefined,
-                { $select: "PolicyId,PolicyTitle,PolicyText,IsActive" }
+                { $select: "PolicyId,Title,Description,IsActive" }
             );
             const oEvaluationsBinding = oModel.bindList(
-                "/Evaluations",
+                "/Evaluation",
                 undefined,
                 undefined,
                 undefined,
@@ -242,11 +252,11 @@ sap.ui.define([
                 if (iRequestId !== this._requestId) {
                     return;
                 }
-                if (!oPolicy || oPolicy.IsActive === false) {
+                if (!oPolicy || oPolicy.IsActive !== "X") {
                     throw new Error("This policy is not available or is no longer active.");
                 }
 
-                const aSections = parsePolicySections(oPolicy.PolicyText, oPolicy.PolicyTitle);
+                const aSections = parsePolicySections(oPolicy.Description, oPolicy.Title);
                 if (!aSections.length) {
                     throw new Error("The policy has no readable sections.");
                 }
@@ -255,8 +265,8 @@ sap.ui.define([
                 const bAlreadyPassed = aEvaluations.some((oEvaluation) =>
                     String(oEvaluation.ResultStatus || "").toUpperCase() === "PASS"
                 );
-                oReader.setProperty("/policyTitle", oPolicy.PolicyTitle || "");
-                oReader.setProperty("/policyTitleDisplay", toSentenceCase(oPolicy.PolicyTitle || ""));
+                oReader.setProperty("/policyTitle", oPolicy.Title || "");
+                oReader.setProperty("/policyTitleDisplay", toSentenceCase(oPolicy.Title || ""));
                 oReader.setProperty("/sections", aSections);
                 oReader.setProperty("/sectionCount", aSections.length);
                 oReader.setProperty("/policyLoaded", true);

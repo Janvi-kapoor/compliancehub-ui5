@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
-    "sap/m/MessageToast"
-], (Controller, JSONModel, MessageBox, MessageToast) => {
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/service/vendorNotifications"
+], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications) => {
     "use strict";
 
     const ASSESSMENT_DURATION_SECONDS = 10 * 60;
@@ -21,7 +22,7 @@ sap.ui.define([
     }
 
     function shuffle(aItems) {
-        const aShuffled = aItems.slice();
+        const aShuffled = Array.isArray(aItems) ? aItems.slice() : [];
         for (let iIndex = aShuffled.length - 1; iIndex > 0; iIndex -= 1) {
             const iRandomIndex = Math.floor(Math.random() * (iIndex + 1));
             [aShuffled[iIndex], aShuffled[iRandomIndex]] =
@@ -83,6 +84,15 @@ sap.ui.define([
             this._removeNavigationGuards();
             this._destroyBindings();
             this._correctAnswers = null;
+            vendorNotifications.destroy(this);
+        },
+
+        onToggleNotifications(oEvent) {
+            vendorNotifications.toggle(this, oEvent);
+        },
+
+        onMarkNotificationRead(oEvent) {
+            vendorNotifications.markAsRead(this, oEvent);
         },
 
         onAfterRendering() {
@@ -167,7 +177,7 @@ sap.ui.define([
                 this.getOwnerComponent().getModel("app").getProperty("/vendorId")
             );
             const oEvaluationsBinding = oModel.bindList(
-                "/Evaluations",
+                "/Evaluation",
                 undefined,
                 undefined,
                 undefined,
@@ -200,17 +210,18 @@ sap.ui.define([
                 }
 
                 const oPolicyBinding = oModel.bindContext(
-                    "/Policies('" + sPolicyKey + "')",
+                    "/Policy('" + sPolicyKey + "')",
                     undefined,
-                    { $select: "PolicyId,PolicyTitle" }
+                    { $select: "PolicyId,Title" }
                 );
+                // VendorQuestion is the backend's approved-only, vendor-safe projection.
                 const oQuestionBinding = oModel.bindList(
-                    "/Questions",
+                    "/VendorQuestion",
                     undefined,
                     undefined,
                     undefined,
                     {
-                        $select: "PolicyId,QuesUuid,QuestionText,OptA,OptB,OptC,OptD,CorrectOpt",
+                        $select: "PolicyId,QuestionId,QuestionText,OptionA,OptionB,OptionC,OptionD,Difficulty",
                         $filter: "PolicyId eq '" + sPolicyKey + "'"
                     }
                 );
@@ -231,15 +242,13 @@ sap.ui.define([
                     const oQuestion = oContext.getObject();
                     const aOptionKeys = ["A", "B", "C", "D"];
                     const aOptionValues = [
-                        oQuestion.OptA,
-                        oQuestion.OptB,
-                        oQuestion.OptC,
-                        oQuestion.OptD
+                        oQuestion.OptionA,
+                        oQuestion.OptionB,
+                        oQuestion.OptionC,
+                        oQuestion.OptionD
                     ];
-                    this._correctAnswers[String(oQuestion.QuesUuid)] =
-                        String(oQuestion.CorrectOpt || "").trim().toUpperCase();
                     return {
-                        id: String(oQuestion.QuesUuid),
+                        id: String(oQuestion.QuestionId),
                         text: oQuestion.QuestionText || "",
                         options: aOptionKeys.map((sKey, iIndex) => {
                             const sText = aOptionValues[iIndex] || "";
@@ -261,10 +270,10 @@ sap.ui.define([
                     );
                 }
 
-                oQuiz.setProperty("/policyTitle", oPolicy.PolicyTitle || "");
+                oQuiz.setProperty("/policyTitle", oPolicy.Title || "");
                 oQuiz.setProperty(
                     "/policyPillText",
-                    "Policy ID: " + sPolicyId + " · " + toSentenceCase(oPolicy.PolicyTitle || "")
+                    "Policy ID: " + sPolicyId + " · " + toSentenceCase(oPolicy.Title || "")
                 );
                 oQuiz.setProperty("/questions", aRandomized);
                 oQuiz.setProperty("/steps", aRandomized.map((oQuestion, iIndex) => ({

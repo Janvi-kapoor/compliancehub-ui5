@@ -1,0 +1,1198 @@
+sap.ui.define([
+    "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
+    "sap/ui/core/Fragment",
+    "sap/m/MessageBox",
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/service/aiQuestionService"
+], (Controller, JSONModel, Filter, FilterOperator, Fragment, MessageBox, MessageToast, aiQuestionService) => {
+    "use strict";
+
+    const PAGE_SIZE = 250;
+    const POLICY_NAMESPACE = "com.sap.gateway.srvd.zui_va_compliance.v0001";
+    const POLICY_SELECT = "PolicyId,Title,Description,Category,RiskLevel,IsDeleted";
+    const QUESTION_SELECT = [
+        "PolicyId",
+        "QuestionId",
+        "QuestionText",
+        "OptionA",
+        "OptionB",
+        "OptionC",
+        "OptionD",
+        "CorrectOption",
+        "Difficulty",
+        "Status",
+        "Source",
+        "CreatedAt"
+    ].join(",");
+    const QUESTION_FIELDS = [
+        "QuestionId",
+        "QuestionText",
+        "OptionA",
+        "OptionB",
+        "OptionC",
+        "OptionD",
+        "CorrectOption",
+        "Difficulty"
+    ];
+    const TEMPLATE_HEADERS = QUESTION_FIELDS.join(",");
+    const DIFFICULTIES = ["EASY", "MEDIUM", "HARD"];
+    const CORRECT_OPTIONS = ["A", "B", "C", "D"];
+    const DUPLICATE_FILE_QUESTION = "QuestionId is duplicated in this file";
+
+    function isLocalAdminPreview(oSession) {
+        const sHostname = window.location.hostname;
+        const bLocalHost = sHostname === "localhost" ||
+            sHostname === "127.0.0.1" ||
+            sHostname === "[::1]";
+        return bLocalHost && oSession && oSession.getProperty("/adminId") === "PREVIEW";
+    }
+
+    function questionContextKey(sPolicyId, sQuestionId) {
+        return sPolicyId + "|" + sQuestionId;
+    }
+
+    async function requestAllContexts(oBinding) {
+        const aContexts = [];
+        let iStart = 0;
+        while (true) {
+            const aPage = await oBinding.requestContexts(iStart, PAGE_SIZE);
+            aContexts.push(...aPage);
+            if (aPage.length < PAGE_SIZE) {
+                return aContexts;
+            }
+            iStart += aPage.length;
+        }
+    }
+
+    function errorMessage(oError) {
+        return oError && oError.message
+            ? oError.message
+            : "The request could not be completed. Check your connection and try again.";
+    }
+
+    function normalizeQuestionId(sQuestionId) {
+        return String(sQuestionId || "").trim().toUpperCase();
+    }
+
+    function isDuplicateKeyError(oError) {
+        const sResponseText = oError && oError.responseText || "";
+        return /key value is already in use|duplicate key|already exists/i.test(
+            errorMessage(oError) + " " + sResponseText
+        );
+    }
+
+    async function createDraftQuestion(oBinding, oQuestion, sSource) {
+        const oPayload = {};
+        QUESTION_FIELDS.forEach((sField) => {
+            oPayload[sField] = oQuestion[sField];
+        });
+        oPayload.Source = sSource;
+        oPayload.Status = "D";
+        let oCreatedContext;
+        try {
+            oCreatedContext = oBinding.create(oPayload);
+            await oCreatedContext.created();
+            return { created: true };
+        } catch (oError) {
+            if (!oCreatedContext) {
+                return { error: oError };
+            }
+            try {
+                await oCreatedContext.delete("$direct");
+                return { error: oError };
+            } catch (oCleanupError) {
+                return { error: oError, cleanupError: oCleanupError };
+            }
+        }
+    }
+
+    function csvCell(vValue) {
+        const sValue = vValue === null || vValue === undefined ? "" : String(vValue);
+        return '"' + sValue.replace(/"/g, '""') + '"';
+    }
+
+    function downloadCsv(sFileName, aRows) {
+        const sCsv = aRows.map((aRow) => aRow.map(csvCell).join(",")).join("\r\n");
+        const oBlob = new Blob(["\uFEFF", sCsv], { type: "text/csv;charset=utf-8" });
+        const sUrl = URL.createObjectURL(oBlob);
+        const oLink = document.createElement("a");
+        oLink.href = sUrl;
+        oLink.download = sFileName;
+        document.body.appendChild(oLink);
+        oLink.click();
+        oLink.remove();
+        window.setTimeout(() => URL.revokeObjectURL(sUrl), 0);
+    }
+
+    function parseCsv(sText) {
+        const sInput = String(sText || "").replace(/^\uFEFF/, "");
+        const aRows = [];
+        let aRow = [];
+        let sField = "";
+        let bQuoted = false;
+        for (let iIndex = 0; iIndex < sInput.length; iIndex += 1) {
+            const sCharacter = sInput.charAt(iIndex);
+            if (sCharacter === '"') {
+                if (bQuoted && sInput.charAt(iIndex + 1) === '"') {
+                    sField += '"';
+                    iIndex += 1;
+                } else {
+                    bQuoted = !bQuoted;
+                }
+            } else if (sCharacter === "," && !bQuoted) {
+                aRow.push(sField);
+                sField = "";
+            } else if ((sCharacter === "\n" || sCharacter === "\r") && !bQuoted) {
+                if (sCharacter === "\r" && sInput.charAt(iIndex + 1) === "\n") {
+                    iIndex += 1;
+                }
+                aRow.push(sField);
+                if (aRow.some((sValue) => sValue.trim() !== "")) {
+                    aRows.push(aRow);
+                }
+                aRow = [];
+                sField = "";
+            } else {
+                sField += sCharacter;
+            }
+        }
+        aRow.push(sField);
+        if (aRow.some((sValue) => sValue.trim() !== "")) {
+            aRows.push(aRow);
+        }
+        if (bQuoted) {
+            throw new Error("The CSV file contains an unclosed quoted field.");
+        }
+        return aRows;
+    }
+
+    function parseXlsxFile(oFile) {
+        const oXlsx = window.XLSX;
+        if (!oXlsx || !oXlsx.utils || typeof oXlsx.read !== "function") {
+            return Promise.reject(new Error("XLSX parsing is not installed. Please use the CSV template."));
+        }
+        return new Promise((resolve, reject) => {
+            const oReader = new FileReader();
+            oReader.onload = () => {
+                try {
+                    const oWorkbook = oXlsx.read(oReader.result, { type: "array" });
+                    const sSheetName = oWorkbook.SheetNames[0];
+                    if (!sSheetName) {
+                        reject(new Error("The XLSX file does not contain a worksheet."));
+                        return;
+                    }
+                    const aObjects = oXlsx.utils.sheet_to_json(oWorkbook.Sheets[sSheetName], {
+                        defval: "",
+                        raw: false
+                    });
+                    const aHeaders = Object.keys(aObjects[0] || {});
+                    const aMissing = QUESTION_FIELDS.filter((sField) => aHeaders.indexOf(sField) < 0);
+                    if (aMissing.length) {
+                        reject(new Error("Missing required XLSX columns: " + aMissing.join(", ") + "."));
+                        return;
+                    }
+                    resolve({
+                        headers: aHeaders,
+                        rows: aObjects.map((oRow) => aHeaders.map((sHeader) => oRow[sHeader]))
+                    });
+                } catch (oError) {
+                    reject(oError);
+                }
+            };
+            oReader.onerror = () => reject(new Error("Could not read the selected XLSX file."));
+            oReader.readAsArrayBuffer(oFile);
+        });
+    }
+
+    function validateQuestion(oQuestion) {
+        const aErrors = [];
+        if (!oQuestion.QuestionId || oQuestion.QuestionId.length > 10) {
+            aErrors.push("QuestionId is required (max 10 characters)");
+        }
+        if (!oQuestion.QuestionText) {
+            aErrors.push("QuestionText is required");
+        }
+        ["OptionA", "OptionB", "OptionC", "OptionD"].forEach((sOption) => {
+            if (!oQuestion[sOption]) {
+                aErrors.push(sOption + " is required");
+            } else if (oQuestion[sOption].length > 255) {
+                aErrors.push(sOption + " exceeds 255 characters");
+            }
+        });
+        if (CORRECT_OPTIONS.indexOf(oQuestion.CorrectOption) < 0) {
+            aErrors.push("CorrectOption must be A, B, C, or D");
+        }
+        if (DIFFICULTIES.indexOf(oQuestion.Difficulty) < 0) {
+            aErrors.push("Difficulty must be EASY, MEDIUM, or HARD");
+        }
+        return aErrors;
+    }
+
+    function makeQuestionPreview(oQuestion) {
+        const oNormalized = {};
+        QUESTION_FIELDS.forEach((sField) => {
+            oNormalized[sField] = String(oQuestion[sField] || "").trim();
+        });
+        oNormalized.CorrectOption = oNormalized.CorrectOption.toUpperCase();
+        oNormalized.Difficulty = oNormalized.Difficulty.toUpperCase();
+        const aErrors = validateQuestion(oNormalized);
+        return Object.assign(oNormalized, {
+            selected: aErrors.length === 0,
+            isValid: aErrors.length === 0,
+            validationMessage: aErrors.length ? aErrors.join("; ") : "Ready to upload",
+            validationError: aErrors.join("; ")
+        });
+    }
+
+    function readCsvQuestions(sText) {
+        const aTable = parseCsv(sText);
+        if (!aTable.length) {
+            throw new Error("The CSV file is empty.");
+        }
+        const aHeaders = aTable[0].map((sHeader) => sHeader.trim());
+        const mIndexes = new Map(aHeaders.map((sHeader, iIndex) => [sHeader, iIndex]));
+        const aMissing = QUESTION_FIELDS.filter((sField) => !mIndexes.has(sField));
+        if (aMissing.length) {
+            throw new Error("Missing required CSV columns: " + aMissing.join(", ") + ".");
+        }
+        const aDataRows = Array.isArray(aTable) ? aTable.slice(1) : [];
+        const aQuestions = aDataRows.map((aValues) => {
+            const oQuestion = {};
+            QUESTION_FIELDS.forEach((sField) => {
+                oQuestion[sField] = String(aValues[mIndexes.get(sField)] || "").trim();
+            });
+            return oQuestion;
+        });
+        return prepareUniquePreviews(aQuestions);
+    }
+
+    function prepareUniquePreviews(aQuestions) {
+        const mQuestionIds = new Set();
+        return aQuestions.map((oQuestion) => {
+            const oPreview = makeQuestionPreview(oQuestion);
+            const sId = normalizeQuestionId(oPreview.QuestionId);
+            if (sId && mQuestionIds.has(sId)) {
+                oPreview.isValid = false;
+                oPreview.selected = false;
+                oPreview.validationError = DUPLICATE_FILE_QUESTION;
+                oPreview.validationMessage = oPreview.validationError;
+            } else if (sId) {
+                mQuestionIds.add(sId);
+            }
+            return oPreview;
+        });
+    }
+
+    return Controller.extend("com.va.zvaadmindash.controller.AdminQuestions", {
+        onInit() {
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sSessionCategory = String(oSession && oSession.getProperty("/category") || "").trim();
+            this._adminCategory = sSessionCategory.toUpperCase() === "ALL" ? "" : sSessionCategory;
+            this.getView().setModel(new JSONModel({
+                policies: [],
+                selectedPolicyId: "",
+                selectedPolicyLabel: "",
+                hasPolicy: false,
+                isPreview: isLocalAdminPreview(oSession),
+                rows: [],
+                visibleRows: [],
+                hasRows: false,
+                hasVisibleRows: false,
+                statusFilter: "ALL",
+                counts: {
+                    total: 0,
+                    draft: 0,
+                    approved: 0,
+                    rejected: 0
+                },
+                resultCountText: "0 questions",
+                loading: false,
+                loadingText: "Loading policies...",
+                error: ""
+            }), "questions");
+            this.getView().setModel(new JSONModel({
+                isEdit: false,
+                dialogTitle: "Add Question",
+                QuestionId: "",
+                QuestionText: "",
+                OptionA: "",
+                OptionB: "",
+                OptionC: "",
+                OptionD: "",
+                CorrectOption: "",
+                Difficulty: ""
+            }), "questionForm");
+            this.getView().setModel(new JSONModel({
+                rows: [],
+                hasRows: false,
+                summary: "",
+                message: "",
+                messageType: "Information"
+            }), "upload");
+            this.getView().setModel(new JSONModel({
+                totalQuestions: 10,
+                difficulty: "MIXED",
+                customPrompt: "",
+                descriptionWarning: "",
+                status: "",
+                statusType: "Information",
+                promptPreview: "",
+                previewRows: [],
+                previewCountText: "0 questions",
+                selectedCount: 0
+            }), "ai");
+            this._policyContexts = new Map();
+            this._questionContexts = new Map();
+            this._loadedPolicies = false;
+            this._loading = false;
+        },
+
+        onExit() {
+            ["_questionDialog", "_uploadDialog", "_aiDialog"].forEach((sProperty) => {
+                if (this[sProperty]) {
+                    this[sProperty].destroy();
+                    this[sProperty] = null;
+                }
+            });
+            if (this._questionBinding) {
+                this._questionBinding.destroy();
+                this._questionBinding = null;
+            }
+            if (this._policyBinding) {
+                this._policyBinding.destroy();
+                this._policyBinding = null;
+            }
+        },
+
+        onEnter() {
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sSessionCategory = String(oSession && oSession.getProperty("/category") || "").trim();
+            this._adminCategory = sSessionCategory.toUpperCase() === "ALL" ? "" : sSessionCategory;
+            this.getView().getModel("questions").setProperty(
+                "/isPreview",
+                isLocalAdminPreview(oSession)
+            );
+            if (!this._loadedPolicies && !this._loading) {
+                this._loadPolicies();
+            }
+        },
+
+        onRefresh() {
+            this._loadedPolicies = false;
+            this._loadPolicies();
+        },
+
+        async _loadPolicies() {
+            if (this._loading) {
+                return;
+            }
+            const oQuestions = this.getView().getModel("questions");
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            if (isLocalAdminPreview(oSession)) {
+                this._loadedPolicies = true;
+                this._policyContexts.clear();
+                this._questionContexts.clear();
+                this._setPolicyRows([]);
+                oQuestions.setProperty("/error", "");
+                oQuestions.setProperty("/loading", false);
+                oQuestions.setProperty("/loadingText", "Loading policies...");
+                return;
+            }
+
+            const oModel = this.getOwnerComponent().getModel();
+            if (!oModel) {
+                oQuestions.setProperty("/error", "The SAP OData service is unavailable.");
+                return;
+            }
+
+            this._loading = true;
+            oQuestions.setProperty("/loading", true);
+            oQuestions.setProperty("/loadingText", "Loading policies...");
+            oQuestions.setProperty("/error", "");
+            if (this._questionBinding) {
+                this._questionBinding.destroy();
+                this._questionBinding = null;
+            }
+            if (this._policyBinding) {
+                this._policyBinding.destroy();
+                this._policyBinding = null;
+            }
+            this._policyContexts.clear();
+            this._questionContexts.clear();
+            const aFilters = [new Filter("IsDeleted", FilterOperator.NE, "X")];
+            if (this._adminCategory) {
+                aFilters.push(new Filter("Category", FilterOperator.EQ, this._adminCategory));
+            }
+            const oFilter = aFilters.length === 1
+                ? aFilters[0]
+                : new Filter({ filters: aFilters, and: true });
+            const oBinding = oModel.bindList(
+                "/Policy",
+                undefined,
+                undefined,
+                [oFilter],
+                { $select: POLICY_SELECT }
+            );
+            this._policyBinding = oBinding;
+
+            try {
+                const aContexts = await requestAllContexts(oBinding);
+                const aPolicies = aContexts.map((oContext) => {
+                    const oPolicy = oContext.getObject();
+                    this._policyContexts.set(oPolicy.PolicyId, oContext);
+                    return Object.assign({}, oPolicy, {
+                        displayText: oPolicy.PolicyId + " - " + oPolicy.Title +
+                            " (" + oPolicy.RiskLevel + ")"
+                    });
+                });
+                const oQuestionsModel = this.getView().getModel("questions");
+                const sPreviousSelection = oQuestionsModel.getProperty("/selectedPolicyId");
+                const bPreviousStillAvailable = aPolicies.some((oPolicy) =>
+                    oPolicy.PolicyId === sPreviousSelection
+                );
+                const sSelectedPolicyId = bPreviousStillAvailable
+                    ? sPreviousSelection
+                    : (aPolicies[0] ? aPolicies[0].PolicyId : "");
+                oQuestionsModel.setProperty("/policies", aPolicies);
+                this._setPolicySelection(sSelectedPolicyId, aPolicies);
+                this._loadedPolicies = true;
+                if (sSelectedPolicyId) {
+                    await this._loadQuestions(sSelectedPolicyId);
+                } else {
+                    this._setQuestionRows([]);
+                }
+            } catch (oError) {
+                this._loadedPolicies = false;
+                oQuestions.setProperty("/error", "Could not load policies: " + errorMessage(oError));
+            } finally {
+                this._loading = false;
+                oQuestions.setProperty("/loading", false);
+                if (!this._loadedPolicies && this._policyBinding === oBinding) {
+                    oBinding.destroy();
+                    this._policyBinding = null;
+                }
+            }
+        },
+
+        _setPolicyRows(aPolicies) {
+            const oQuestions = this.getView().getModel("questions");
+            oQuestions.setProperty("/policies", aPolicies);
+            this._setPolicySelection("", aPolicies);
+            this._setQuestionRows([]);
+        },
+
+        _setPolicySelection(sPolicyId, aPolicies) {
+            const oQuestions = this.getView().getModel("questions");
+            const oPolicy = aPolicies.find((oItem) => oItem.PolicyId === sPolicyId);
+            oQuestions.setProperty("/selectedPolicyId", oPolicy ? sPolicyId : "");
+            oQuestions.setProperty("/selectedPolicyLabel", oPolicy ? oPolicy.displayText : "");
+            oQuestions.setProperty("/hasPolicy", Boolean(oPolicy));
+        },
+
+        onPolicyChange(oEvent) {
+            const sPolicyId = oEvent.getSource().getSelectedKey();
+            const aPolicies = this.getView().getModel("questions").getProperty("/policies") || [];
+            this._setPolicySelection(sPolicyId, aPolicies);
+            this._questionContexts.clear();
+            this._setQuestionRows([]);
+            if (this._questionBinding) {
+                this._questionBinding.destroy();
+                this._questionBinding = null;
+            }
+            if (sPolicyId) {
+                this._loadQuestions(sPolicyId);
+            }
+        },
+
+        async _loadQuestions(sPolicyId) {
+            const oQuestions = this.getView().getModel("questions");
+            const oModel = this.getOwnerComponent().getModel();
+            const oPolicyContext = this._policyContexts.get(sPolicyId);
+            if (!sPolicyId) {
+                this._setQuestionRows([]);
+                return;
+            }
+            if (!oPolicyContext || !oModel) {
+                oQuestions.setProperty("/error", "The selected policy context is unavailable. Refresh and try again.");
+                return;
+            }
+            if (this._questionBinding) {
+                this._questionBinding.destroy();
+                this._questionBinding = null;
+            }
+            this._questionContexts.clear();
+            oQuestions.setProperty("/loading", true);
+            oQuestions.setProperty("/loadingText", "Loading questions for " + sPolicyId + "...");
+            oQuestions.setProperty("/error", "");
+            const oBinding = oModel.bindList(
+                "_Questions",
+                oPolicyContext,
+                undefined,
+                undefined,
+                { $select: QUESTION_SELECT }
+            );
+            this._questionBinding = oBinding;
+            let bLoadSucceeded = false;
+            try {
+                const aContexts = await requestAllContexts(oBinding);
+                if (oQuestions.getProperty("/selectedPolicyId") !== sPolicyId) {
+                    return;
+                }
+                const aRows = aContexts.map((oContext) => {
+                    const oQuestion = oContext.getObject() || {};
+                    const sPolicyId = String(oQuestion.PolicyId || "");
+                    const sQuestionId = String(oQuestion.QuestionId || "");
+                    const sStatus = String(oQuestion.Status || "");
+                    this._questionContexts.set(
+                        questionContextKey(sPolicyId, sQuestionId),
+                        oContext
+                    );
+                    const aOptions = ["A", "B", "C", "D"].map((sLetter) =>
+                        sLetter + ": " + String(oQuestion["Option" + sLetter] || "")
+                    );
+                    return Object.assign({}, oQuestion, {
+                        PolicyId: sPolicyId,
+                        QuestionId: sQuestionId,
+                        QuestionText: String(oQuestion.QuestionText || ""),
+                        OptionA: String(oQuestion.OptionA || ""),
+                        OptionB: String(oQuestion.OptionB || ""),
+                        OptionC: String(oQuestion.OptionC || ""),
+                        OptionD: String(oQuestion.OptionD || ""),
+                        CorrectOption: String(oQuestion.CorrectOption || ""),
+                        Difficulty: String(oQuestion.Difficulty || ""),
+                        Source: String(oQuestion.Source || ""),
+                        Status: sStatus,
+                        CreatedAt: String(oQuestion.CreatedAt || ""),
+                        statusText: {
+                            D: "Draft",
+                            A: "Approved",
+                            R: "Rejected"
+                        }[sStatus] || sStatus || "Unknown",
+                        optionsPreview: aOptions.join(" · "),
+                        optionsTooltip: aOptions.join("\n")
+                    });
+                });
+                this._setQuestionRows(aRows);
+                bLoadSucceeded = true;
+            } catch (oError) {
+                oQuestions.setProperty("/error", "Could not load questions: " + errorMessage(oError));
+            } finally {
+                oQuestions.setProperty("/loading", false);
+                if (!bLoadSucceeded && this._questionBinding === oBinding) {
+                    oBinding.destroy();
+                    this._questionBinding = null;
+                }
+            }
+        },
+
+        _setQuestionRows(aRows) {
+            const oQuestions = this.getView().getModel("questions");
+            const iDraft = aRows.filter((oRow) => oRow.Status === "D").length;
+            const iApproved = aRows.filter((oRow) => oRow.Status === "A").length;
+            const iRejected = aRows.filter((oRow) => oRow.Status === "R").length;
+            oQuestions.setProperty("/rows", aRows);
+            oQuestions.setProperty("/counts", {
+                total: aRows.length,
+                draft: iDraft,
+                approved: iApproved,
+                rejected: iRejected
+            });
+            oQuestions.setProperty("/hasRows", aRows.length > 0);
+            this._applyQuestionFilter();
+        },
+
+        _applyQuestionFilter() {
+            const oQuestions = this.getView().getModel("questions");
+            const aRows = oQuestions.getProperty("/rows") || [];
+            const sStatus = oQuestions.getProperty("/statusFilter") || "ALL";
+            const aVisibleRows = aRows.filter((oRow) => sStatus === "ALL" || oRow.Status === sStatus);
+            oQuestions.setProperty("/visibleRows", aVisibleRows);
+            oQuestions.setProperty("/hasVisibleRows", aVisibleRows.length > 0);
+            oQuestions.setProperty("/resultCountText", aVisibleRows.length + (
+                aVisibleRows.length === 1 ? " question" : " questions"
+            ));
+        },
+
+        onStatusFilterChange() {
+            this._applyQuestionFilter();
+        },
+
+        async _loadFragment(sFragmentName, sProperty) {
+            try {
+                if (!this[sProperty]) {
+                    this[sProperty] = await Fragment.load({
+                        id: this.getView().getId(),
+                        name: "com.va.zvaadmindash.view.fragments." + sFragmentName,
+                        controller: this
+                    });
+                    this.getView().addDependent(this[sProperty]);
+                }
+                this[sProperty].open();
+            } catch (oError) {
+                MessageBox.error("Could not open the question dialog: " + errorMessage(oError));
+            }
+        },
+
+        async onAddQuestion() {
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            if (!this.getView().getModel("questions").getProperty("/hasPolicy") &&
+                !isLocalAdminPreview(oSession)) {
+                MessageToast.show("Select a policy before adding questions.");
+                return;
+            }
+            this.getView().getModel("questionForm").setData({
+                isEdit: false,
+                dialogTitle: "Add Question",
+                QuestionId: "",
+                QuestionText: "",
+                OptionA: "",
+                OptionB: "",
+                OptionC: "",
+                OptionD: "",
+                CorrectOption: "",
+                Difficulty: ""
+            });
+            await this._loadFragment("QuestionEditDialog", "_questionDialog");
+        },
+
+        async onEditQuestion(oEvent) {
+            const oQuestion = oEvent.getSource().getBindingContext("questions").getObject();
+            this.getView().getModel("questionForm").setData({
+                isEdit: true,
+                dialogTitle: "Edit Question",
+                QuestionId: oQuestion.QuestionId,
+                QuestionText: oQuestion.QuestionText,
+                OptionA: oQuestion.OptionA,
+                OptionB: oQuestion.OptionB,
+                OptionC: oQuestion.OptionC,
+                OptionD: oQuestion.OptionD,
+                CorrectOption: oQuestion.CorrectOption,
+                Difficulty: oQuestion.Difficulty
+            });
+            await this._loadFragment("QuestionEditDialog", "_questionDialog");
+        },
+
+        onCancelQuestion() {
+            if (this._questionDialog) {
+                this._questionDialog.close();
+            }
+        },
+
+        async onSaveQuestion() {
+            const oForm = this.getView().getModel("questionForm").getData();
+            const sQuestionId = String(oForm.QuestionId || "").trim();
+            const oQuestion = {
+                QuestionId: sQuestionId,
+                QuestionText: String(oForm.QuestionText || "").trim(),
+                OptionA: String(oForm.OptionA || "").trim(),
+                OptionB: String(oForm.OptionB || "").trim(),
+                OptionC: String(oForm.OptionC || "").trim(),
+                OptionD: String(oForm.OptionD || "").trim(),
+                CorrectOption: String(oForm.CorrectOption || "").trim().toUpperCase(),
+                Difficulty: String(oForm.Difficulty || "").trim().toUpperCase()
+            };
+            if (oForm.isEdit) {
+                oQuestion.QuestionId = String(oForm.QuestionId || "").trim();
+            }
+            const aErrors = validateQuestion(oQuestion);
+            if (aErrors.length) {
+                MessageBox.error(aErrors.join(". ") + ".");
+                return;
+            }
+            if (isLocalAdminPreview(this.getOwnerComponent().getModel("sessionModel"))) {
+                MessageBox.information("Preview mode is read-only. Sign in to SAP to save questions.");
+                return;
+            }
+            const sPolicyId = this.getView().getModel("questions").getProperty("/selectedPolicyId");
+            if (!sPolicyId) {
+                MessageBox.error("Select a policy before adding questions.");
+                return;
+            }
+            try {
+                if (oForm.isEdit) {
+                    const oContext = this._questionContexts.get(
+                        questionContextKey(sPolicyId, oQuestion.QuestionId)
+                    );
+                    if (!oContext) {
+                        throw new Error("The selected question is no longer available. Refresh and try again.");
+                    }
+                    await Promise.all([
+                        "QuestionText",
+                        "OptionA",
+                        "OptionB",
+                        "OptionC",
+                        "OptionD",
+                        "CorrectOption",
+                        "Difficulty"
+                    ].map((sProperty) => oContext.setProperty(sProperty, oQuestion[sProperty])));
+                } else {
+                    await this._createDraftQuestions(sPolicyId, [oQuestion], "MANUAL");
+                }
+                this._questionDialog.close();
+                MessageToast.show(oForm.isEdit ? "Question updated." : "Question added as a draft.");
+                await this._loadQuestions(sPolicyId);
+            } catch (oError) {
+                MessageBox.error("Could not save the question: " + errorMessage(oError));
+            }
+        },
+
+        async _loadExistingQuestionIds(sPolicyId) {
+            const oPolicyContext = this._policyContexts.get(sPolicyId);
+            const oModel = this.getOwnerComponent().getModel();
+            if (!oPolicyContext || !oModel) {
+                throw new Error("The selected policy context is unavailable. Refresh and try again.");
+            }
+            const oBinding = oModel.bindList(
+                "_Questions",
+                oPolicyContext,
+                undefined,
+                undefined,
+                { $select: "QuestionId" }
+            );
+            try {
+                const aContexts = await requestAllContexts(oBinding);
+                return new Set(aContexts.map((oContext) =>
+                    normalizeQuestionId(oContext.getObject().QuestionId)
+                ).filter(Boolean));
+            } finally {
+                oBinding.destroy();
+            }
+        },
+
+        async _createDraftQuestions(sPolicyId, aQuestions, sSource, mOptions) {
+            const oPolicyContext = this._policyContexts.get(sPolicyId);
+            if (!oPolicyContext) {
+                throw new Error("The selected policy context is unavailable. Refresh and try again.");
+            }
+            const bContinueOnError = Boolean(mOptions && mOptions.continueOnError);
+            if (!Array.isArray(aQuestions) || aQuestions.length === 0) {
+                return bContinueOnError
+                    ? { createdCount: 0, skippedCount: 0, failedCount: 0, errors: [] }
+                    : 0;
+            }
+            const oBinding = this.getOwnerComponent().getModel().bindList("_Questions", oPolicyContext);
+            let iCreated = 0;
+            let iSkipped = 0;
+            let iFailed = 0;
+            const aErrors = [];
+            try {
+                for (const oQuestion of aQuestions) {
+                    const oResult = await createDraftQuestion(oBinding, oQuestion, sSource);
+                    if (oResult.created) {
+                        iCreated += 1;
+                        continue;
+                    }
+                    const sFailureMessage = errorMessage(oResult.error);
+                    if (oResult.cleanupError) {
+                        const oUploadError = new Error(
+                            sFailureMessage + " Could not cancel the failed create: " +
+                            errorMessage(oResult.cleanupError)
+                        );
+                        oUploadError.createdCount = iCreated;
+                        oUploadError.skippedCount = iSkipped;
+                        oUploadError.failedCount = iFailed + 1;
+                        oUploadError.uploadErrors = aErrors.concat([
+                            oQuestion.QuestionId + ": " + oUploadError.message
+                        ]);
+                        throw oUploadError;
+                    }
+                    if (!bContinueOnError) {
+                        const oUploadError = new Error(sFailureMessage);
+                        oUploadError.createdCount = iCreated;
+                        throw oUploadError;
+                    }
+                    if (isDuplicateKeyError(oResult.error)) {
+                        iSkipped += 1;
+                    } else {
+                        iFailed += 1;
+                        aErrors.push(oQuestion.QuestionId + ": " + sFailureMessage);
+                    }
+                }
+                return bContinueOnError
+                    ? {
+                        createdCount: iCreated,
+                        skippedCount: iSkipped,
+                        failedCount: iFailed,
+                        errors: aErrors
+                    }
+                    : iCreated;
+            } finally {
+                oBinding.destroy();
+            }
+        },
+
+        async _prepareQuestionUpload(sPolicyId, aRows) {
+            const mExistingQuestionIds = await this._loadExistingQuestionIds(sPolicyId);
+            const mSeenQuestionIds = new Set();
+            const aQuestions = [];
+            let iSkipped = aRows.filter((oRow) =>
+                oRow.validationError === DUPLICATE_FILE_QUESTION
+            ).length;
+            aRows.forEach((oRow) => {
+                if (!oRow.isValid) {
+                    return;
+                }
+                const sQuestionId = normalizeQuestionId(oRow.QuestionId);
+                if (mExistingQuestionIds.has(sQuestionId) || mSeenQuestionIds.has(sQuestionId)) {
+                    iSkipped += 1;
+                    return;
+                }
+                mSeenQuestionIds.add(sQuestionId);
+                aQuestions.push(oRow);
+            });
+            return { questions: aQuestions, skippedCount: iSkipped };
+        },
+
+        async _completeQuestionUpload(sPolicyId, iSkipped, oResult) {
+            const iTotalSkipped = iSkipped + oResult.skippedCount;
+            const sSummary = oResult.createdCount + " uploaded, " +
+                iTotalSkipped + " skipped (duplicate), " + oResult.failedCount + " failed";
+            this._uploadDialog.close();
+            if (oResult.createdCount || oResult.failedCount || oResult.fatalError) {
+                await this._loadQuestions(sPolicyId);
+            }
+            if (oResult.fatalError) {
+                MessageBox.error(sSummary + "\n\n" + errorMessage(oResult.fatalError));
+            } else if (oResult.failedCount) {
+                const aErrors = Array.isArray(oResult.errors) ? oResult.errors : [];
+                MessageBox.warning(sSummary + "\n\n" + aErrors.slice(0, 5).join("\n"));
+            } else {
+                MessageToast.show(sSummary);
+            }
+        },
+
+        async onOpenUploadDialog() {
+            this.getView().getModel("upload").setData({
+                rows: [],
+                hasRows: false,
+                summary: "No file selected.",
+                message: "",
+                messageType: "Information"
+            });
+            await this._loadFragment("QuestionUploadDialog", "_uploadDialog");
+        },
+
+        onCancelQuestionUpload() {
+            if (this._uploadDialog) {
+                this._uploadDialog.close();
+            }
+        },
+
+        onDownloadQuestionTemplate() {
+            downloadCsv("question-bank-template.csv", [QUESTION_FIELDS]);
+        },
+
+        onQuestionUploadFileChange(oEvent) {
+            const aFiles = oEvent.getParameter("files");
+            const oFile = aFiles && aFiles[0];
+            if (!oFile) {
+                return;
+            }
+            const oUpload = this.getView().getModel("upload");
+            const sFileName = String(oFile.name || "").toLowerCase();
+            if (sFileName.endsWith(".csv")) {
+                const oReader = new FileReader();
+                oReader.onload = () => {
+                    try {
+                        this._setUploadPreview(readCsvQuestions(String(oReader.result || "")));
+                    } catch (oError) {
+                        oUpload.setProperty("/message", errorMessage(oError));
+                        oUpload.setProperty("/messageType", "Error");
+                        oUpload.setProperty("/rows", []);
+                        oUpload.setProperty("/hasRows", false);
+                    }
+                };
+                oReader.onerror = () => {
+                    oUpload.setProperty("/message", "Could not read the selected CSV file.");
+                    oUpload.setProperty("/messageType", "Error");
+                };
+                oReader.readAsText(oFile);
+                return;
+            }
+            if (sFileName.endsWith(".xlsx")) {
+                parseXlsxFile(oFile).then((oData) => {
+                    const aQuestions = oData.rows.map((aValues) => {
+                        const oQuestion = {};
+                        QUESTION_FIELDS.forEach((sField) => {
+                            const iIndex = oData.headers.indexOf(sField);
+                            oQuestion[sField] = iIndex < 0 ? "" : String(aValues[iIndex] || "").trim();
+                        });
+                        return oQuestion;
+                    });
+                    this._setUploadPreview(prepareUniquePreviews(aQuestions));
+                }).catch((oError) => {
+                    oUpload.setProperty("/message", errorMessage(oError));
+                    oUpload.setProperty("/messageType", "Warning");
+                    oUpload.setProperty("/rows", []);
+                    oUpload.setProperty("/hasRows", false);
+                });
+                return;
+            }
+            oUpload.setProperty("/message", "Choose a .csv or .xlsx file.");
+            oUpload.setProperty("/messageType", "Error");
+        },
+
+        _setUploadPreview(aRows) {
+            const oUpload = this.getView().getModel("upload");
+            const iDuplicates = aRows.filter((oRow) =>
+                oRow.validationError === DUPLICATE_FILE_QUESTION
+            ).length;
+            const iInvalid = aRows.filter((oRow) =>
+                !oRow.isValid && oRow.validationError !== DUPLICATE_FILE_QUESTION
+            ).length;
+            let sMessage = "All rows passed validation and are ready to create as drafts.";
+            let sMessageType = "Success";
+            if (iInvalid) {
+                sMessage = "Fix invalid rows before uploading. Duplicate QuestionIds will be skipped.";
+                sMessageType = "Warning";
+            } else if (iDuplicates) {
+                sMessage = iDuplicates + " duplicate row(s) will be skipped; other rows are ready to upload.";
+                sMessageType = "Information";
+            }
+            oUpload.setProperty("/rows", aRows);
+            oUpload.setProperty("/hasRows", aRows.length > 0);
+            oUpload.setProperty("/summary", aRows.length + " rows · " +
+                iInvalid + " invalid · " + iDuplicates + " duplicate");
+            oUpload.setProperty("/message", sMessage);
+            oUpload.setProperty("/messageType", sMessageType);
+        },
+
+        async onUploadAllQuestions() {
+            const aRows = this.getView().getModel("upload").getProperty("/rows") || [];
+            if (!aRows.length) {
+                return;
+            }
+            const aInvalid = aRows.filter((oRow) =>
+                !oRow.isValid && oRow.validationError !== DUPLICATE_FILE_QUESTION
+            );
+            if (aInvalid.length) {
+                MessageBox.error("Correct the " + aInvalid.length + " invalid row(s) before uploading.");
+                return;
+            }
+            const sPolicyId = this.getView().getModel("questions").getProperty("/selectedPolicyId");
+            if (isLocalAdminPreview(this.getOwnerComponent().getModel("sessionModel"))) {
+                MessageBox.information("Preview mode is read-only. Sign in to SAP to upload questions.");
+                return;
+            }
+            if (!sPolicyId) {
+                MessageBox.error("Select a policy before uploading questions.");
+                return;
+            }
+            let oPlan;
+            try {
+                oPlan = await this._prepareQuestionUpload(sPolicyId, aRows);
+            } catch (oError) {
+                MessageBox.error("Could not check existing question IDs: " + errorMessage(oError));
+                return;
+            }
+            let oResult;
+            try {
+                oResult = await this._createDraftQuestions(
+                    sPolicyId,
+                    oPlan.questions,
+                    "EXCEL",
+                    { continueOnError: true }
+                );
+            } catch (oError) {
+                const iCreated = Number(oError.createdCount || 0);
+                const iCreatedSkipped = Number(oError.skippedCount || 0);
+                const iFailed = Math.max(1, oPlan.questions.length - iCreated - iCreatedSkipped);
+                oResult = {
+                    createdCount: iCreated,
+                    skippedCount: iCreatedSkipped,
+                    failedCount: iFailed,
+                    errors: oError.uploadErrors || [],
+                    fatalError: oError
+                };
+            }
+            await this._completeQuestionUpload(sPolicyId, oPlan.skippedCount, oResult);
+        },
+
+        async onOpenAiDialog() {
+            const sPolicyId = this.getView().getModel("questions").getProperty("/selectedPolicyId");
+            const aPolicies = this.getView().getModel("questions").getProperty("/policies") || [];
+            const oPolicy = aPolicies.find((oItem) => oItem.PolicyId === sPolicyId);
+            const bIsPreview = isLocalAdminPreview(this.getOwnerComponent().getModel("sessionModel"));
+            if (!oPolicy && !bIsPreview) {
+                MessageToast.show("Select a policy before generating questions.");
+                return;
+            }
+            this.getView().getModel("ai").setData({
+                policyId: sPolicyId || "",
+                policyTitle: oPolicy ? oPolicy.Title : "",
+                policyDescription: oPolicy ? oPolicy.Description || "" : "",
+                totalQuestions: 10,
+                difficulty: "MIXED",
+                customPrompt: "",
+                descriptionWarning: !oPolicy || !oPolicy.Description
+                    ? "This policy has no description. Add topic-specific instructions below or update the policy before generating questions."
+                    : "",
+                status: "",
+                statusType: "Information",
+                promptPreview: "",
+                previewRows: [],
+                previewCountText: "0 questions",
+                selectedCount: 0
+            });
+            await this._loadFragment("QuestionAiDialog", "_aiDialog");
+        },
+
+        onGenerateAiDrafts() {
+            const oAi = this.getView().getModel("ai");
+            const sCount = String(oAi.getProperty("/totalQuestions") || "").trim();
+            const iCount = Number(sCount);
+            if (!sCount || !Number.isInteger(iCount) || iCount < 1 || iCount > 30) {
+                MessageBox.error("Enter a whole number of questions from 1 to 30.");
+                return;
+            }
+            const oRequest = {
+                policyTitle: oAi.getProperty("/policyTitle"),
+                policyDescription: oAi.getProperty("/policyDescription"),
+                totalQuestions: iCount,
+                difficulty: oAi.getProperty("/difficulty") || "MIXED",
+                customPrompt: oAi.getProperty("/customPrompt")
+            };
+            aiQuestionService.generateQuestions(oRequest).then((oResult) => {
+                const aPreviewRows = prepareUniquePreviews(oResult.questions || []);
+                oAi.setProperty("/promptPreview", oResult.prompt);
+                oAi.setProperty("/previewRows", aPreviewRows);
+                oAi.setProperty("/previewCountText", aPreviewRows.length + (
+                    aPreviewRows.length === 1 ? " question" : " questions"
+                ));
+                oAi.setProperty("/selectedCount", aPreviewRows.filter((oRow) =>
+                    oRow.selected && oRow.isValid
+                ).length);
+                oAi.setProperty("/status", oResult.configured
+                    ? "Questions generated. Review the preview and save selected items as drafts."
+                    : oResult.message);
+                oAi.setProperty("/statusType", oResult.configured ? "Success" : "Information");
+            }).catch((oError) => {
+                oAi.setProperty("/status", "Could not prepare the AI request: " + errorMessage(oError));
+                oAi.setProperty("/statusType", "Error");
+            });
+        },
+
+        onAiQuestionSelectionChange() {
+            const oAi = this.getView().getModel("ai");
+            const aRows = oAi.getProperty("/previewRows") || [];
+            oAi.setProperty("/selectedCount", aRows.filter((oRow) => oRow.selected && oRow.isValid).length);
+        },
+
+        async onSaveSelectedAiDrafts() {
+            const oAi = this.getView().getModel("ai");
+            const aRows = (oAi.getProperty("/previewRows") || [])
+                .filter((oRow) => oRow.selected && oRow.isValid);
+            if (!aRows.length) {
+                return;
+            }
+            if (isLocalAdminPreview(this.getOwnerComponent().getModel("sessionModel"))) {
+                MessageBox.information("Preview mode is read-only. Sign in to SAP to save questions.");
+                return;
+            }
+            try {
+                const iCreated = await this._createDraftQuestions(
+                    oAi.getProperty("/policyId"),
+                    aRows,
+                    "AI"
+                );
+                this._aiDialog.close();
+                await this._loadQuestions(oAi.getProperty("/policyId"));
+                MessageToast.show(iCreated + " AI questions saved as drafts.");
+            } catch (oError) {
+                MessageBox.error("Could not save AI drafts: " + errorMessage(oError));
+            }
+        },
+
+        onCloseAiDialog() {
+            if (this._aiDialog) {
+                this._aiDialog.close();
+            }
+        },
+
+        onApproveQuestion(oEvent) {
+            this._executeQuestionAction(oEvent, "approveQuestion");
+        },
+
+        onRejectQuestion(oEvent) {
+            this._executeQuestionAction(oEvent, "rejectQuestion");
+        },
+
+        async _executeQuestionAction(oEvent, sAction) {
+            const oQuestion = oEvent.getSource().getBindingContext("questions").getObject();
+            const oContext = this._questionContexts.get(
+                questionContextKey(oQuestion.PolicyId, oQuestion.QuestionId)
+            );
+            if (!oContext) {
+                MessageBox.error("The selected question context is unavailable. Refresh and try again.");
+                return;
+            }
+            const oAction = this.getOwnerComponent().getModel().bindContext(
+                POLICY_NAMESPACE + "." + sAction + "(...)",
+                oContext
+            );
+            try {
+                await oAction.execute();
+                MessageToast.show(sAction === "approveQuestion" ? "Question approved." : "Question rejected.");
+                await this._loadQuestions(oQuestion.PolicyId);
+            } catch (oError) {
+                MessageBox.error("Could not complete " + sAction + ": " + errorMessage(oError));
+            } finally {
+                oAction.destroy();
+            }
+        },
+
+        onApproveAllDrafts() {
+            const aDrafts = (this.getView().getModel("questions").getProperty("/rows") || [])
+                .filter((oQuestion) => oQuestion.Status === "D");
+            if (!aDrafts.length) {
+                return;
+            }
+            const sLabel = aDrafts.length === 1 ? "draft question" : "draft questions";
+            MessageBox.confirm("Approve all " + aDrafts.length + " remaining " + sLabel + "?", {
+                actions: ["Cancel", "Approve All"],
+                emphasizedAction: "Approve All",
+                onClose: (sAction) => {
+                    if (sAction === "Approve All") {
+                        this._approveDraftQuestions(aDrafts);
+                    }
+                }
+            });
+        },
+
+        async _approveDraftQuestions(aDrafts) {
+            const sPolicyId = this.getView().getModel("questions").getProperty("/selectedPolicyId");
+            let iApproved = 0;
+            try {
+                for (const oQuestion of aDrafts) {
+                    const oContext = this._questionContexts.get(
+                        questionContextKey(oQuestion.PolicyId, oQuestion.QuestionId)
+                    );
+                    if (!oContext) {
+                        throw new Error("Question " + oQuestion.QuestionId + " is no longer available.");
+                    }
+                    const oAction = this.getOwnerComponent().getModel().bindContext(
+                        POLICY_NAMESPACE + ".approveQuestion(...)",
+                        oContext
+                    );
+                    try {
+                        await oAction.execute();
+                    } finally {
+                        oAction.destroy();
+                    }
+                    iApproved += 1;
+                }
+                await this._loadQuestions(sPolicyId);
+                MessageToast.show(iApproved + " questions approved successfully");
+            } catch (oError) {
+                await this._loadQuestions(sPolicyId);
+                MessageBox.error(
+                    iApproved + " of " + aDrafts.length + " drafts were approved. " +
+                    errorMessage(oError)
+                );
+            }
+        }
+    });
+});

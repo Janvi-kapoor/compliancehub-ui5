@@ -1,0 +1,182 @@
+<mvc:View
+    controllerName="com.va.zvaadmindash.controller.AdminPolicies"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <VBox width="100%" class="vaPoliciesWorkspace">
+        <VBox class="vaAdminCard vaPoliciesFilterCard">
+            <HBox wrap="Wrap" alignItems="End" class="vaPoliciesFilters">
+                <VBox class="vaPolicyFilterField vaPolicySearchField">
+                    <Label text="Search"/>
+                    <SearchField
+                        value="{policies>/search}"
+                        placeholder="Search title or Policy ID"
+                        showSearchButton="false"
+                        liveChange=".onFilterChange"
+                        class="vaPolicySearch"/>
+                </VBox>
+                <VBox class="vaPolicyFilterField">
+                    <Label text="Category"/>
+                    <Select
+                        selectedKey="{policies>/categoryFilter}"
+                        enabled="{= !${policies>/categoryLocked} }"
+                        change=".onFilterChange"
+                        items="{policies>/categories}"
+                        class="vaPolicyFilterSelect">
+                        <core:Item key="{policies>key}" text="{policies>text}"/>
+                    </Select>
+                </VBox>
+                <VBox class="vaPolicyFilterField">
+                    <Label text="Risk Level"/>
+                    <Select
+                        selectedKey="{policies>/riskFilter}"
+                        change=".onFilterChange"
+                        class="vaPolicyFilterSelect">
+                        <items>
+                            <core:Item key="ALL" text="All risk levels"/>
+                            <core:Item key="LOW" text="LOW"/>
+                            <core:Item key="HIGH" text="HIGH"/>
+                        </items>
+                    </Select>
+                </VBox>
+                <VBox class="vaPolicyFilterField">
+                    <Label text="Status"/>
+                    <Select
+                        selectedKey="{policies>/statusFilter}"
+                        change=".onFilterChange"
+                        class="vaPolicyFilterSelect">
+                        <items>
+                            <core:Item key="ALL" text="All statuses"/>
+                            <core:Item key="ACTIVE" text="Active"/>
+                            <core:Item key="INACTIVE" text="Inactive"/>
+                        </items>
+                    </Select>
+                </VBox>
+            </HBox>
+        </VBox>
+
+        <VBox class="vaAdminCard vaPolicyTableCard">
+            <HBox
+                class="vaPolicyTableHeading"
+                alignItems="Center"
+                justifyContent="SpaceBetween"
+                wrap="Wrap">
+                <VBox>
+                    <Title text="Policies" level="H2" class="vaAdminSectionTitle"/>
+                    <Text text="{policies>/resultCountText}" class="vaAdminSectionSubtitle"/>
+                </VBox>
+            </HBox>
+            <VBox visible="{policies>/loading}" class="vaAdminLoading vaPolicyLoading">
+                <BusyIndicator size="2rem"/>
+                <Text text="Loading policies from SAP..."/>
+            </VBox>
+            <MessageStrip
+                text="{policies>/error}"
+                type="Error"
+                showIcon="true"
+                showCloseButton="false"
+                visible="{= ${policies>/error} !== '' }"
+                class="vaAdminError"/>
+            <HBox
+                class="vaPolicyTableScroll"
+                visible="{= !${policies>/loading} &amp;&amp; ${policies>/error} === '' }">
+                <Table
+                    id="policyTable"
+                    width="100%"
+                    items="{policies>/visibleRows}"
+                    class="vaPolicyTable">
+                    <columns>
+                        <Column width="95px"><Text text="Policy ID"/></Column>
+                        <Column width="175px"><Text text="Title"/></Column>
+                        <Column width="105px"><Text text="Category"/></Column>
+                        <Column width="105px" hAlign="Center"><Text text="Risk Level"/></Column>
+                        <Column width="100px" hAlign="Center"><Text text="Pass Score"/></Column>
+                        <Column width="85px" hAlign="Center"><Text text="Version"/></Column>
+                        <Column width="105px" hAlign="Center"><Text text="Status"/></Column>
+                        <Column width="350px" hAlign="Center"><Text text="Actions"/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem vAlign="Middle" class="vaPolicyRow">
+                            <cells>
+                                <Text text="{policies>PolicyId}"/>
+                                <Text text="{policies>Title}" class="vaPolicyTitleCell"/>
+                                <Text text="{policies>Category}"/>
+                                <HBox alignItems="Center" justifyContent="Center">
+                                    <Text
+                                        text="{policies>RiskLevel}"
+                                        class="vaPolicyRiskPill">
+                                        <customData>
+                                            <core:CustomData
+                                                key="risk"
+                                                value="{policies>RiskLevel}"
+                                                writeToDom="true"/>
+                                        </customData>
+                                    </Text>
+                                </HBox>
+                                <Text text="{policies>passScoreLabel}" textAlign="Center"/>
+                                <Text text="{policies>VersionNo}" textAlign="Center"/>
+                                <HBox alignItems="Center" justifyContent="Center">
+                                    <Text
+                                        text="{policies>statusText}"
+                                        class="vaPolicyStatusPill">
+                                        <customData>
+                                            <core:CustomData
+                                                key="active"
+                                                value="{policies>IsActive}"
+                                                writeToDom="true"/>
+                                        </customData>
+                                    </Text>
+                                </HBox>
+                                <HBox
+                                    alignItems="Center"
+                                    justifyContent="Center"
+                                    class="vaPolicyRowActions">
+                                    <Button
+                                        icon="sap-icon://edit"
+                                        text="Edit"
+                                        tooltip="Edit policy"
+                                        type="Transparent"
+                                        press=".onEditPolicy"
+                                        class="vaPolicyRowAction"/>
+                                    <Button
+                                        icon="sap-icon://accept"
+                                        text="Activate"
+                                        tooltip="Activate policy"
+                                        type="Transparent"
+                                        visible="{= ${policies>IsActive} !== 'X' }"
+                                        press=".onActivatePolicy"
+                                        class="vaPolicyRowAction"/>
+                                    <Button
+                                        icon="sap-icon://decline"
+                                        text="Deactivate"
+                                        tooltip="Deactivate policy"
+                                        type="Transparent"
+                                        visible="{= ${policies>IsActive} === 'X' }"
+                                        press=".onDeactivatePolicy"
+                                        class="vaPolicyRowAction"/>
+                                    <Button
+                                        icon="sap-icon://group"
+                                        text="Assign"
+                                        tooltip="Auto-assign vendors"
+                                        type="Transparent"
+                                        press=".onAutoAssignPolicy"
+                                        class="vaPolicyRowAction"/>
+                                    <Button
+                                        icon="sap-icon://delete"
+                                        text="Delete"
+                                        tooltip="Delete policy"
+                                        type="Transparent"
+                                        press=".onDeletePolicy"
+                                        class="vaPolicyRowAction vaPolicyDeleteAction"/>
+                                </HBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                    <noData>
+                        <Text text="{policies>/emptyText}" class="vaAdminEmptyText"/>
+                    </noData>
+                </Table>
+            </HBox>
+        </VBox>
+    </VBox>
+</mvc:View>

@@ -1,0 +1,53 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <Popover
+        id="vendorNotificationPopover"
+        title="Notifications"
+        placement="Bottom"
+        contentWidth="360px"
+        class="vaNotificationPopover">
+        <content>
+            <VBox class="vaNotificationPopoverContent">
+                <MessageStrip
+                    text="{app>/notificationsError}"
+                    type="Error"
+                    showIcon="true"
+                    visible="{= ${app>/notificationsError} !== '' }"/>
+                <VBox
+                    visible="{app>/notificationsLoading}"
+                    alignItems="Center"
+                    class="vaNotificationState">
+                    <Text text="Loading notifications..."/>
+                </VBox>
+                <VBox
+                    visible="{= !${app>/notificationsLoading} &amp;&amp; ${app>/notificationsError} === '' &amp;&amp; !${app>/hasNotifications} }"
+                    alignItems="Center"
+                    class="vaNotificationState">
+                    <Text text="No notifications yet."/>
+                </VBox>
+                <List
+                    items="{app>/notifications}"
+                    visible="{= !${app>/notificationsLoading} &amp;&amp; ${app>/hasNotifications} }"
+                    showSeparators="Inner"
+                    class="vaNotificationList">
+                    <items>
+                        <CustomListItem>
+                            <VBox class="vaNotificationItem">
+                                <HBox alignItems="Center" justifyContent="SpaceBetween">
+                                    <Text text="{app>NotifType}" class="vaNotificationType"/>
+                                    <Text text="{app>createdAtText}" class="vaNotificationDate"/>
+                                </HBox>
+                                <Text text="{app>Message}" wrapping="true" class="vaNotificationMessage"/>
+                                <Button
+                                    text="Mark as Read"
+                                    type="Transparent"
+                                    visible="{= !${app>isRead} }"
+                                    press=".onMarkNotificationRead"
+                                    class="vaNotificationMarkRead"/>
+                            </VBox>
+                        </CustomListItem>
+                    </items>
+                </List>
+            </VBox>
+        </content>
+    </Popover>
+</core:FragmentDefinition>

@@ -1,0 +1,139 @@
+<mvc:View
+    controllerName="com.va.zvaadmindash.controller.AdminOverdue"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <VBox width="100%" class="vaOverdueWorkspace">
+        <HBox wrap="Wrap" class="vaOverdueKpiRow">
+            <VBox class="vaOverdueKpiCard vaOverdueKpiPolicies">
+                <HBox alignItems="Center" class="vaOverdueKpiLabelRow">
+                    <HBox alignItems="Center" justifyContent="Center" class="vaOverdueKpiIcon vaOverdueKpiPoliciesIcon">
+                        <core:Icon src="sap-icon://document-text"/>
+                    </HBox>
+                    <Text text="Policies with Overdue" class="vaAdminKpiLabel"/>
+                </HBox>
+                <Text text="{overdue>/policiesWithOverdue}" class="vaAdminKpiValue"/>
+            </VBox>
+            <VBox class="vaOverdueKpiCard vaOverdueKpiTotal">
+                <HBox alignItems="Center" class="vaOverdueKpiLabelRow">
+                    <HBox alignItems="Center" justifyContent="Center" class="vaOverdueKpiIcon vaOverdueKpiTotalIcon">
+                        <core:Icon src="sap-icon://alert"/>
+                    </HBox>
+                    <Text text="Total Overdue Count" class="vaAdminKpiLabel"/>
+                </HBox>
+                <Text text="{overdue>/totalOverdueCount}" class="vaAdminKpiValue"/>
+            </VBox>
+            <VBox class="vaOverdueKpiCard vaOverdueKpiCategory">
+                <HBox alignItems="Center" class="vaOverdueKpiLabelRow">
+                    <HBox alignItems="Center" justifyContent="Center" class="vaOverdueKpiIcon vaOverdueKpiCategoryIcon">
+                        <core:Icon src="sap-icon://group"/>
+                    </HBox>
+                    <Text text="Category" class="vaAdminKpiLabel"/>
+                </HBox>
+                <Text text="{overdue>/adminCategoryLabel}" class="vaOverdueCategoryValue"/>
+            </VBox>
+        </HBox>
+
+        <VBox class="vaAdminCard vaOverdueFilterCard">
+            <HBox class="vaOverdueFilterToolbar" alignItems="End" justifyContent="SpaceBetween" wrap="Wrap">
+                <VBox class="vaOverdueSearchField">
+                    <Label text="Search policies"/>
+                    <SearchField
+                        value="{overdue>/search}"
+                        placeholder="Search Policy ID or title"
+                        showSearchButton="false"
+                        liveChange=".onFilterChange"
+                        class="vaOverdueSearch"/>
+                </VBox>
+                <Button
+                    text="Reset"
+                    icon="sap-icon://refresh"
+                    type="Default"
+                    press=".onResetSearch"
+                    class="vaOverdueReset"/>
+            </HBox>
+        </VBox>
+
+        <VBox class="vaAdminCard vaOverdueTableCard">
+            <HBox class="vaOverdueTableHeading" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+                <VBox>
+                    <Title text="Overdue policies" level="H2" class="vaAdminSectionTitle"/>
+                    <Text text="{overdue>/resultCountText}" class="vaAdminSectionSubtitle"/>
+                </VBox>
+            </HBox>
+            <VBox visible="{overdue>/loading}" class="vaAdminLoading vaOverdueLoading">
+                <BusyIndicator size="2rem"/>
+                <Text text="Loading overdue data from SAP..."/>
+            </VBox>
+            <MessageStrip
+                text="{overdue>/error}"
+                type="Error"
+                showIcon="true"
+                showCloseButton="false"
+                visible="{= ${overdue>/error} !== '' }"
+                class="vaAdminError"/>
+            <VBox
+                visible="{= !${overdue>/loading} &amp;&amp; ${overdue>/error} === '' &amp;&amp; !${overdue>/hasRows} }"
+                alignItems="Center"
+                justifyContent="Center"
+                class="vaOverdueEmptyState">
+                <core:Icon src="sap-icon://accept" size="1.8rem" class="vaOverdueEmptyIcon"/>
+                <Text text="No overdue items right now. All vendors are up to date." class="vaOverdueEmptyText"/>
+            </VBox>
+            <VBox
+                visible="{= !${overdue>/loading} &amp;&amp; ${overdue>/error} === '' &amp;&amp; ${overdue>/hasRows} &amp;&amp; !${overdue>/hasVisibleRows} }"
+                alignItems="Center"
+                justifyContent="Center"
+                class="vaOverdueEmptyState">
+                <core:Icon src="sap-icon://filter" size="1.8rem" class="vaOverdueEmptyIcon"/>
+                <Text text="No overdue policies match your search." class="vaOverdueEmptyText"/>
+            </VBox>
+            <HBox
+                class="vaOverdueTableScroll"
+                visible="{= !${overdue>/loading} &amp;&amp; ${overdue>/error} === '' &amp;&amp; ${overdue>/hasVisibleRows} }">
+                <Table
+                    id="overdueTable"
+                    width="100%"
+                    items="{overdue>/visibleRows}"
+                    class="vaOverdueTable">
+                    <columns>
+                        <Column width="120px"><Text text="Policy ID"/></Column>
+                        <Column width="280px"><Text text="Policy Title"/></Column>
+                        <Column width="150px"><Text text="Category"/></Column>
+                        <Column width="180px" hAlign="Center"><Text text="Overdue Vendors"/></Column>
+                        <Column width="170px" hAlign="Center"><Text text="Action"/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem vAlign="Middle" class="vaOverdueRow">
+                            <cells>
+                                <Text text="{overdue>PolicyId}"/>
+                                <Text text="{overdue>PolicyTitle}" class="vaOverduePolicyTitle"/>
+                                <Text text="{overdue>Category}"/>
+                                <HBox alignItems="Center" justifyContent="Center">
+                                    <Text
+                                        text="{overdue>OverdueCount}"
+                                        class="vaOverdueCountPill">
+                                        <customData>
+                                            <core:CustomData
+                                                key="count"
+                                                value="{overdue>OverdueCount}"
+                                                writeToDom="true"/>
+                                        </customData>
+                                    </Text>
+                                </HBox>
+                                <HBox alignItems="Center" justifyContent="Center">
+                                    <Button
+                                        text="View Policy"
+                                        icon="sap-icon://navigation-right-arrow"
+                                        type="Transparent"
+                                        press=".onViewPolicy"
+                                        class="vaOverdueViewPolicy"/>
+                                </HBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </HBox>
+        </VBox>
+    </VBox>
+</mvc:View>

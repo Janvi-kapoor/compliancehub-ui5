@@ -1,0 +1,86 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:unified="sap.ui.unified">
+    <Dialog
+        id="questionUploadDialog"
+        title="Upload Excel / CSV Questions"
+        contentWidth="900px"
+        draggable="true"
+        resizable="true"
+        class="vaQuestionDialog">
+        <content>
+            <VBox class="vaQuestionDialogContent">
+                <HBox
+                    class="vaQuestionUploadToolbar"
+                    alignItems="Center"
+                    justifyContent="SpaceBetween"
+                    wrap="Wrap">
+                    <VBox>
+                        <Text text="Preview your rows before creating them as draft questions."/>
+                        <Text text="{upload>/summary}" class="vaAdminSectionSubtitle"/>
+                    </VBox>
+                    <Button
+                        text="Download Template (.csv)"
+                        icon="sap-icon://download"
+                        type="Default"
+                        press=".onDownloadQuestionTemplate"
+                        class="vaQuestionSecondaryAction"/>
+                </HBox>
+                <unified:FileUploader
+                    id="questionUploadFileUploader"
+                    buttonText="Choose .csv or .xlsx file"
+                    fileType="csv,xlsx"
+                    sameFilenameAllowed="true"
+                    change=".onQuestionUploadFileChange"
+                    class="vaQuestionFileUploader"/>
+                <MessageStrip
+                    text="{upload>/message}"
+                    type="{upload>/messageType}"
+                    showIcon="true"
+                    showCloseButton="false"
+                    visible="{= ${upload>/message} !== '' }"
+                    class="vaQuestionUploadMessage"/>
+                <HBox class="vaQuestionUploadTableScroll">
+                    <Table
+                        id="questionUploadPreviewTable"
+                        width="100%"
+                        items="{upload>/rows}"
+                        class="vaQuestionPreviewTable">
+                        <columns>
+                            <Column width="80px"><Text text="Q. ID"/></Column>
+                            <Column width="200px"><Text text="Question"/></Column>
+                            <Column width="75px"><Text text="Correct"/></Column>
+                            <Column width="105px"><Text text="Difficulty"/></Column>
+                            <Column width="190px"><Text text="Validation"/></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem vAlign="Middle">
+                                <cells>
+                                    <Text text="{upload>QuestionId}"/>
+                                    <Text text="{upload>QuestionText}" tooltip="{upload>QuestionText}"/>
+                                    <Text text="{upload>CorrectOption}"/>
+                                    <Text text="{upload>Difficulty}"/>
+                                    <Text text="{upload>validationMessage}" class="vaQuestionValidationText"/>
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                        <noData>
+                            <Text text="Choose a CSV or XLSX file to preview questions." class="vaAdminEmptyText"/>
+                        </noData>
+                    </Table>
+                </HBox>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button
+                text="Upload All as Drafts"
+                type="Emphasized"
+                enabled="{upload>/hasRows}"
+                press=".onUploadAllQuestions"/>
+        </beginButton>
+        <endButton>
+            <Button text="Cancel" press=".onCancelQuestionUpload"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>

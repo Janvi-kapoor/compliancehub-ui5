@@ -3,268 +3,362 @@
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:core="sap.ui.core"
+    xmlns:tnt="sap.tnt"
     displayBlock="true">
-    <VBox width="100%" class="vaAdminRoot">
-        <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalHeader" type="XML" />
-
-        <VBox width="100%" class="vaPolicySection vaAdminContent">
-            <HBox class="vaAdminTitleRow" wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween">
-                <VBox class="vaAdminTitleBlock">
-                    <Title text="Compliance Dashboard" level="H1" class="vaAdminPageTitle" />
-                    <Text
-                        text="{= 'Live results from vendor assessments · updated ' + ${admin>/updatedAt} }"
-                        class="vaAdminUpdatedAt" />
+    <tnt:ToolPage
+        id="adminToolPage"
+        sideExpanded="{admin>/sideExpanded}"
+        class="vaAdminToolPage">
+        <tnt:header>
+            <tnt:ToolHeader class="vaAdminToolHeader">
+                <Button
+                    icon="sap-icon://menu2"
+                    tooltip="Toggle navigation"
+                    type="Transparent"
+                    press=".onToggleSideNavigation"
+                    class="vaAdminMenuButton"/>
+                <VBox class="vaAdminBrand">
+                    <Text text="ComplianceHub" class="vaAdminBrandTitle"/>
+                    <Text text="{admin>/subtitle}" class="vaAdminBrandSubtitle"/>
                 </VBox>
-                <HBox class="vaAdminToolbar" wrap="NoWrap" alignItems="Center">
-                    <Button
-                        text="Refresh"
-                        icon="sap-icon://refresh"
-                        type="Default"
-                        class="vaAdminRefresh vaSecondaryAction"
-                        press=".onRefresh" />
-                    <Button
-                        text="Export Report"
-                        icon="sap-icon://excel-attachment"
-                        type="Default"
-                        class="vaSecondaryAction"
-                        press=".onExportReport" />
-                </HBox>
-            </HBox>
-
-            <VBox class="vaAdminLoading" visible="{admin>/loading}">
-                <BusyIndicator size="2rem" />
-                <Text text="Loading assessment data..." />
-            </VBox>
-            <MessageStrip
-                class="vaAdminError"
-                text="{admin>/error}"
-                type="Error"
-                showIcon="true"
-                showCloseButton="false"
-                visible="{= ${admin>/error} !== '' }" />
-
-            <VBox class="vaAdminContent" visible="{= !${admin>/loading} &amp;&amp; ${admin>/error} === '' }">
-                <HBox class="vaAdminFilters" wrap="Wrap" justifyContent="SpaceBetween">
-                    <VBox width="{= ${admin>/isNarrow} ? 'calc(50% - 7px)' : 'calc(20% - 12px)' }" class="vaAdminKpiCard">
-                        <HBox justifyContent="SpaceBetween" alignItems="Center">
-                            <Text text="Total Attempts" class="vaAdminKpiLabel" />
-                            <core:Icon src="sap-icon://activity-items" size="18px" color="#64748b" />
-                        </HBox>
-                        <Text text="{admin>/totalAttempts}" class="vaAdminKpiValue" />
-                        <Text text="All submitted assessments" class="vaAdminKpiHint" />
-                    </VBox>
-                    <VBox width="{= ${admin>/isNarrow} ? 'calc(50% - 7px)' : 'calc(20% - 12px)' }" class="vaAdminKpiCard">
-                        <HBox justifyContent="SpaceBetween" alignItems="Center">
-                            <Text text="Passed" class="vaAdminKpiLabel" />
-                            <core:Icon src="sap-icon://message-success" size="18px" color="#64748b" />
-                        </HBox>
-                        <Text text="{admin>/passed}" class="vaAdminKpiValue" />
-                        <Text text="{= ${admin>/passPct} + '% pass rate' }" class="vaAdminKpiHint" />
-                    </VBox>
-                    <VBox width="{= ${admin>/isNarrow} ? 'calc(50% - 7px)' : 'calc(20% - 12px)' }" class="vaAdminKpiCard">
-                        <HBox justifyContent="SpaceBetween" alignItems="Center">
-                            <Text text="Failed" class="vaAdminKpiLabel" />
-                            <core:Icon src="sap-icon://message-error" size="18px" color="#64748b" />
-                        </HBox>
-                        <Text text="{admin>/failed}" class="vaAdminKpiValue" />
-                        <Text text="{= ${admin>/failPct} + '% fail rate' }" class="vaAdminKpiHint" />
-                    </VBox>
-                    <VBox width="{= ${admin>/isNarrow} ? 'calc(50% - 7px)' : 'calc(20% - 12px)' }" class="vaAdminKpiCard">
-                        <HBox justifyContent="SpaceBetween" alignItems="Center">
-                            <Text text="Pass %" class="vaAdminKpiLabel" />
-                            <core:Icon src="sap-icon://trend-up" size="18px" color="#64748b" />
-                        </HBox>
-                        <Text text="{= ${admin>/passPct} + '%' }" class="vaAdminKpiValue" />
-                        <Text text="Target: &gt;70.0%" class="vaAdminKpiHint" />
-                    </VBox>
-                    <VBox width="{= ${admin>/isNarrow} ? 'calc(50% - 7px)' : 'calc(20% - 12px)' }" class="vaAdminKpiCard">
-                        <HBox justifyContent="SpaceBetween" alignItems="Center">
-                            <Text text="Fail %" class="vaAdminKpiLabel" />
-                            <core:Icon src="sap-icon://trend-down" size="18px" color="#64748b" />
-                        </HBox>
-                        <Text text="{= ${admin>/failPct} + '%' }" class="vaAdminKpiValue" />
-                        <Text text="{= ${admin>/failed} + ' non-compliant attempts' }" class="vaAdminKpiHint" />
-                    </VBox>
-                </HBox>
-
-                <VBox class="vaAdminCard vaAdminPerformanceCard">
-                    <HBox class="vaAdminCardHeading vaAdminPerformanceHeading" wrap="NoWrap" alignItems="Center" justifyContent="SpaceBetween">
-                        <VBox>
-                            <Title text="Policy Compliance Performance" level="H2" class="vaAdminSectionTitle" />
-                            <Text text="Success rate breakdown per compliance policy" class="vaAdminSectionSubtitle" />
+                <ToolbarSpacer/>
+                <Avatar initials="{admin>/adminInitial}" displaySize="XS" class="vaAdminAvatar"/>
+                <Text text="{sessionModel>/name}" class="vaAdminUserName"/>
+                <Button
+                    text="Logout"
+                    icon="sap-icon://log"
+                    type="Transparent"
+                    press=".onLogout"
+                    class="vaAdminLogout"/>
+            </tnt:ToolHeader>
+        </tnt:header>
+        <tnt:sideContent>
+            <tnt:SideNavigation itemSelect=".onAdminNavSelect" class="vaAdminSideNavigation">
+                <tnt:item>
+                    <tnt:NavigationList selectedKey="{admin>/activeSection}">
+                        <tnt:NavigationListItem
+                            text="Compliance Dashboard"
+                            key="dashboard"
+                            icon="sap-icon://home"/>
+                        <tnt:NavigationListItem
+                            text="Policy Management"
+                            key="policies"
+                            icon="sap-icon://document-text"/>
+                        <tnt:NavigationListItem
+                            text="Question Bank"
+                            key="questions"
+                            icon="sap-icon://question-mark"/>
+                        <tnt:NavigationListItem
+                            text="Overdue Items"
+                            key="overdue"
+                            icon="sap-icon://alert"/>
+                        <tnt:NavigationListItem
+                            text="Vendors"
+                            key="vendors"
+                            icon="sap-icon://group"/>
+                    </tnt:NavigationList>
+                </tnt:item>
+            </tnt:SideNavigation>
+        </tnt:sideContent>
+        <tnt:mainContents>
+            <VBox width="100%" class="vaAdminMain">
+                <VBox width="100%" class="vaAdminContent">
+                    <HBox
+                        class="vaAdminTitleRow"
+                        wrap="Wrap"
+                        alignItems="Center"
+                        justifyContent="SpaceBetween">
+                        <VBox class="vaAdminTitleBlock">
+                            <Title text="{admin>/activeSectionTitle}" level="H1" class="vaAdminPageTitle"/>
+                            <Text
+                                text="{= ${admin>/activeSection} === 'dashboard'
+                                    ? ${admin>/dashboardSubtitle}
+                                    : ${admin>/activeSectionDescription} }"
+                                class="vaAdminUpdatedAt"/>
                         </VBox>
-                        <HBox class="vaAdminLegend" alignItems="Center">
-                            <Text
-                                text="{= 'Passed (' + ${admin>/passed} + ')' }"
-                                class="vaAdminStatusPill vaAdminPassPill" />
-                            <Text
-                                text="{= 'Failed (' + ${admin>/failed} + ')' }"
-                                class="vaAdminStatusPill vaAdminFailPill" />
+                        <HBox
+                            class="vaAdminHeaderActions"
+                            alignItems="Center"
+                            justifyContent="End"
+                            wrap="Wrap">
+                            <Button
+                                text="Refresh"
+                                icon="sap-icon://refresh"
+                                type="Default"
+                                press=".onRefresh"
+                                visible="{= ${admin>/activeSection} === 'dashboard' }"
+                                class="vaAdminRefresh"/>
+                            <Button
+                                text="Refresh"
+                                icon="sap-icon://refresh"
+                                type="Default"
+                                press=".onPolicyRefresh"
+                                visible="{= ${admin>/activeSection} === 'policies' }"
+                                class="vaAdminRefresh"/>
+                            <Button
+                                text="+ New Policy"
+                                type="Emphasized"
+                                press=".onNewPolicy"
+                                visible="{= ${admin>/activeSection} === 'policies' }"
+                                class="vaAdminNewPolicy"/>
+                            <Button
+                                text="Refresh"
+                                icon="sap-icon://refresh"
+                                type="Default"
+                                press=".onVendorRefresh"
+                                visible="{= ${admin>/activeSection} === 'vendors' }"
+                                class="vaAdminRefresh"/>
+                            <Button
+                                text="Export CSV"
+                                icon="sap-icon://excel-attachment"
+                                type="Default"
+                                press=".onVendorExport"
+                                visible="{= ${admin>/activeSection} === 'vendors' }"
+                                class="vaAdminExportButton"/>
+                            <Button
+                                text="Refresh"
+                                icon="sap-icon://refresh"
+                                type="Default"
+                                press=".onQuestionRefresh"
+                                visible="{= ${admin>/activeSection} === 'questions' }"
+                                class="vaAdminRefresh"/>
+                            <Button
+                                text="Refresh"
+                                icon="sap-icon://refresh"
+                                type="Default"
+                                press=".onOverdueRefresh"
+                                visible="{= ${admin>/activeSection} === 'overdue' }"
+                                class="vaAdminRefresh"/>
+                            <Button
+                                text="Export CSV"
+                                icon="sap-icon://excel-attachment"
+                                type="Default"
+                                press=".onOverdueExport"
+                                visible="{= ${admin>/activeSection} === 'overdue' }"
+                                class="vaAdminExportButton"/>
                         </HBox>
                     </HBox>
-                    <VBox items="{admin>/policyBars}" class="vaAdminPolicyBars">
-                        <items>
-                            <VBox class="vaAdminPolicyBarRow">
-                                <HBox class="vaAdminPolicyLine" alignItems="Center" justifyContent="SpaceBetween" wrap="NoWrap">
-                                    <VBox class="vaAdminPolicyInfo">
-                                        <Text text="{admin>policyId}" class="vaAdminPolicyId" />
-                                        <Text text="{admin>title}" class="vaAdminPolicyName" wrapping="true" />
-                                        <Text text="{= ${admin>attempts} + ' attempts total' }" class="vaAdminAttemptsLabel" />
+
+                    <VBox
+                        visible="{= ${admin>/activeSection} === 'dashboard' }"
+                        class="vaAdminDashboard">
+                        <VBox visible="{admin>/loading}" class="vaAdminLoading">
+                            <BusyIndicator size="2rem"/>
+                            <Text text="Loading live assessment data..."/>
+                        </VBox>
+                        <MessageStrip
+                            class="vaAdminError"
+                            text="{admin>/error}"
+                            type="Error"
+                            showIcon="true"
+                            showCloseButton="false"
+                            visible="{= ${admin>/error} !== '' }"/>
+
+                        <VBox
+                            visible="{= !${admin>/loading} &amp;&amp; ${admin>/error} === '' }"
+                            class="vaAdminDashboardContent">
+                            <HBox wrap="Wrap" class="vaAdminKpiRow">
+                                <VBox class="vaAdminKpiCard">
+                                    <Text text="Total Attempts" class="vaAdminKpiLabel"/>
+                                    <Text text="{admin>/totalAttempts}" class="vaAdminKpiValue"/>
+                                </VBox>
+                                <VBox class="vaAdminKpiCard">
+                                    <Text text="Passed" class="vaAdminKpiLabel"/>
+                                    <Text text="{admin>/passed}" class="vaAdminKpiValue"/>
+                                </VBox>
+                                <VBox class="vaAdminKpiCard">
+                                    <Text text="Failed" class="vaAdminKpiLabel"/>
+                                    <Text text="{admin>/failed}" class="vaAdminKpiValue"/>
+                                </VBox>
+                                <VBox class="vaAdminKpiCard">
+                                    <Text text="Pass %" class="vaAdminKpiLabel"/>
+                                    <Text text="{= ${admin>/passPct} + '%' }" class="vaAdminKpiValue"/>
+                                </VBox>
+                                <VBox class="vaAdminKpiCard">
+                                    <Text text="Fail %" class="vaAdminKpiLabel"/>
+                                    <Text text="{= ${admin>/failPct} + '%' }" class="vaAdminKpiValue"/>
+                                </VBox>
+                            </HBox>
+
+                            <VBox class="vaAdminCard vaAdminPerformanceCard">
+                                <HBox
+                                    class="vaAdminCardHeading"
+                                    wrap="Wrap"
+                                    alignItems="Center"
+                                    justifyContent="SpaceBetween">
+                                    <VBox>
+                                        <Title text="Policy-wise Pass vs Fail" level="H2" class="vaAdminSectionTitle"/>
+                                        <Text text="Submitted attempts grouped by policy" class="vaAdminSectionSubtitle"/>
                                     </VBox>
-                                    <VBox class="vaAdminPolicyBarWrap">
-                                        <HBox class="vaAdminStackedBar" alignItems="Stretch" justifyContent="Start">
-                                            <VBox
-                                                width="{admin>passedWidth}"
-                                                visible="{admin>showPassedSegment}"
-                                                tooltip="{admin>passedLabel}"
-                                                class="vaAdminBarSegment vaAdminBarPassed"
-                                                justifyContent="Center"
-                                                alignItems="Center">
-                                                <Text text="{admin>passedLabel}" visible="{admin>showPassedLabel}" class="vaAdminBarLabel" />
+                                    <HBox class="vaAdminLegend" alignItems="Center">
+                                        <Text text="Passed" class="vaAdminLegendItem vaAdminLegendPass"/>
+                                        <Text text="Failed" class="vaAdminLegendItem vaAdminLegendFail"/>
+                                    </HBox>
+                                </HBox>
+                                <VBox
+                                    items="{admin>/policyBars}"
+                                    visible="{= !${admin>/noPolicies} }"
+                                    class="vaAdminPolicyBars">
+                                    <items>
+                                        <HBox
+                                            alignItems="Center"
+                                            class="vaAdminPolicyBarRow">
+                                            <VBox class="vaAdminPolicyInfo">
+                                                <Text text="{admin>title}" class="vaAdminPolicyName"/>
+                                                <Text text="{admin>attemptsLabel}" class="vaAdminAttemptsLabel"/>
                                             </VBox>
-                                            <VBox
-                                                width="{admin>failedWidth}"
-                                                visible="{admin>showFailedSegment}"
-                                                tooltip="{admin>failedLabel}"
-                                                class="vaAdminBarSegment vaAdminBarFailed"
-                                                justifyContent="Center"
-                                                alignItems="Center">
-                                                <Text text="{admin>failedLabel}" visible="{admin>showFailedLabel}" class="vaAdminBarLabel" />
-                                            </VBox>
-                                            <Text
-                                                text="No attempts yet"
-                                                visible="{admin>noAttempts}"
-                                                class="vaAdminAttemptsLabel" />
+                                            <HBox
+                                                alignItems="Stretch"
+                                                class="vaAdminStackedBar"
+                                                tooltip="{= ${admin>passedLabel} + ', ' + ${admin>failedLabel} }">
+                                                <VBox
+                                                    width="{admin>passedWidth}"
+                                                    visible="{admin>showPassedSegment}"
+                                                    justifyContent="Center"
+                                                    alignItems="Center"
+                                                    class="vaAdminBarSegment vaAdminBarPassed">
+                                                    <Text
+                                                        text="{admin>passedLabel}"
+                                                        visible="{admin>showPassedLabel}"
+                                                        class="vaAdminBarLabel"/>
+                                                </VBox>
+                                                <VBox
+                                                    width="{admin>failedWidth}"
+                                                    visible="{admin>showFailedSegment}"
+                                                    justifyContent="Center"
+                                                    alignItems="Center"
+                                                    class="vaAdminBarSegment vaAdminBarFailed">
+                                                    <Text
+                                                        text="{admin>failedLabel}"
+                                                        visible="{admin>showFailedLabel}"
+                                                        class="vaAdminBarLabel"/>
+                                                </VBox>
+                                                <Text
+                                                    text="No attempts yet"
+                                                    visible="{= ${admin>attempts} === 0 }"
+                                                    class="vaAdminNoAttempts"/>
+                                            </HBox>
                                         </HBox>
+                                    </items>
+                                </VBox>
+                                <Text
+                                    text="No policies available yet."
+                                    visible="{admin>/noPolicies}"
+                                    class="vaAdminEmptyText"/>
+                            </VBox>
+
+                            <VBox class="vaAdminCard vaAdminHistoryCard">
+                                <HBox
+                                    class="vaAdminCardHeading vaAdminHistoryToolbar"
+                                    alignItems="Center"
+                                    justifyContent="SpaceBetween"
+                                    wrap="Wrap">
+                                    <VBox>
+                                        <Title text="Vendor-wise attempt history" level="H2" class="vaAdminSectionTitle"/>
+                                        <Text text="Filter and export submitted assessments" class="vaAdminSectionSubtitle"/>
                                     </VBox>
-                                    <VBox class="vaAdminPolicyStats" alignItems="End">
-                                        <Text
-                                            text="{admin>complianceText}"
-                                            visible="{admin>isCompliant}"
-                                            class="vaAdminStatusPill vaAdminPassPill" />
-                                        <Text
-                                            text="{admin>complianceText}"
-                                            visible="{= !${admin>isCompliant} }"
-                                            class="vaAdminStatusPill vaAdminFailPill" />
-                                        <Text text="{admin>averageScoreText}" class="vaAdminAttemptsLabel" />
-                                    </VBox>
+                                    <HBox class="vaAdminHistoryActions" wrap="Wrap" alignItems="End">
+                                        <VBox class="vaAdminDateFilter">
+                                            <Label text="Submitted date"/>
+                                            <DateRangeSelection
+                                                id="evaluationDateRange"
+                                                displayFormat="medium"
+                                                delimiter=" – "
+                                                change=".onEvaluationDateRangeChange"
+                                                placeholder="Choose date range"/>
+                                        </VBox>
+                                        <Button
+                                            text="Reset"
+                                            icon="sap-icon://refresh"
+                                            type="Default"
+                                            press=".onResetEvaluationDateFilter"
+                                            class="vaAdminDateReset"/>
+                                        <Button
+                                            text="Export CSV"
+                                            icon="sap-icon://excel-attachment"
+                                            type="Default"
+                                            press=".onExportEvaluations"
+                                            class="vaAdminExportButton"/>
+                                    </HBox>
+                                </HBox>
+                                <HBox class="vaAdminTableScroll">
+                                    <Table
+                                        id="evaluationTable"
+                                        width="100%"
+                                        items="{admin>/rows}"
+                                        class="vaAdminHistoryTable">
+                                        <columns>
+                                            <Column width="95px"><Text text="Vendor ID"/></Column>
+                                            <Column width="125px"><Text text="Policy"/></Column>
+                                            <Column width="70px" hAlign="Center"><Text text="Attempt"/></Column>
+                                            <Column width="70px" hAlign="Center"><Text text="Score"/></Column>
+                                            <Column width="75px" hAlign="Center"><Text text="Percent"/></Column>
+                                            <Column width="85px" hAlign="Center"><Text text="Status"/></Column>
+                                            <Column width="155px"><Text text="Submitted"/></Column>
+                                            <Column width="105px"><Text text="Reference"/></Column>
+                                        </columns>
+                                        <items>
+                                            <ColumnListItem
+                                                vAlign="Middle"
+                                                class="vaAdminEvaluationRow">
+                                                <customData>
+                                                    <core:CustomData
+                                                        key="status"
+                                                        value="{admin>resultStatus}"
+                                                        writeToDom="true"/>
+                                                </customData>
+                                                <cells>
+                                                    <Text text="{admin>vendorId}"/>
+                                                    <Text text="{admin>policyTitle}"/>
+                                                    <Text text="{admin>attemptNo}" textAlign="Center"/>
+                                                    <Text text="{admin>scoreText}" textAlign="Center"/>
+                                                    <Text text="{admin>percentText}" textAlign="Center"/>
+                                                    <HBox alignItems="Center" justifyContent="Center">
+                                                        <Text
+                                                            text="PASS"
+                                                            visible="{admin>isPassed}"
+                                                            class="vaAdminStatusPill vaAdminPassPill"/>
+                                                        <Text
+                                                            text="FAIL"
+                                                            visible="{admin>isFailed}"
+                                                            class="vaAdminStatusPill vaAdminFailPill"/>
+                                                        <Text
+                                                            text="{admin>resultStatus}"
+                                                            visible="{= !${admin>isPassed} &amp;&amp; !${admin>isFailed} }"
+                                                            class="vaAdminStatusPill"/>
+                                                    </HBox>
+                                                    <Text text="{admin>submittedAt}"/>
+                                                    <Text text="{admin>referenceId}"/>
+                                                </cells>
+                                            </ColumnListItem>
+                                        </items>
+                                        <noData>
+                                            <Text text="No assessments submitted yet." class="vaAdminEmptyText"/>
+                                        </noData>
+                                    </Table>
                                 </HBox>
                             </VBox>
-                        </items>
+                        </VBox>
                     </VBox>
-                    <Text
-                        text="No assessments submitted yet."
-                        class="vaAdminEmptyText"
-                        visible="{= ${admin>/totalAttempts} === 0 }" />
-                </VBox>
 
-                <VBox class="vaAdminCard vaAdminHistoryCard">
-                    <HBox class="vaAdminCardHeading vaAdminHistoryHeading" wrap="Wrap" alignItems="Center" justifyContent="SpaceBetween">
-                        <Title text="Vendor-wise Attempt History" level="H2" class="vaAdminSectionTitle" />
-                        <HBox class="vaAdminHistoryToolbar" wrap="Wrap" alignItems="Center">
-                            <SearchField
-                                id="evaluationSearch"
-                                width="280px"
-                                showSearchButton="false"
-                                value="{admin>/search}"
-                                placeholder="Search"
-                                liveChange=".onSearchChange"
-                                search=".onSearchChange"
-                                class="vaAdminSearch" />
-                            <DateRangeSelection
-                                id="evaluationDateRange"
-                                width="220px"
-                                displayFormat="dd MMM yyyy"
-                                placeholder="Filter by Date Range"
-                                change=".onDateFilterChange"
-                                class="vaAdminDateRange" />
-                            <Button
-                                text="Clear Date"
-                                icon="sap-icon://decline"
-                                type="Default"
-                                press=".onClearDateFilter"
-                                class="vaAdminClearDate vaSecondaryAction" />
-                            <SegmentedButton
-                                selectedKey="{admin>/statusFilter}"
-                                selectionChange=".onStatusFilter"
-                                class="vaAdminStatusFilters">
-                                <items>
-                                    <SegmentedButtonItem
-                                        key="ALL"
-                                        text="{= 'All (' + ${admin>/totalAttempts} + ')' }" />
-                                    <SegmentedButtonItem
-                                        key="PASS"
-                                        text="{= 'Passed (' + ${admin>/passed} + ')' }" />
-                                    <SegmentedButtonItem
-                                        key="FAIL"
-                                        text="{= 'Failed (' + ${admin>/failed} + ')' }" />
-                                </items>
-                            </SegmentedButton>
-                        </HBox>
-                    </HBox>
-                    <HBox class="vaAdminTableScroll">
-                        <Table
-                            id="evaluationTable"
-                            width="100%"
-                            growing="true"
-                            growingThreshold="50"
-                            busy="{admin>/loading}"
-                            busyIndicatorDelay="0"
-                            items="{admin>/visibleRows}">
-                            <columns>
-                                <Column width="10%"><Text text="Vendor ID" /></Column>
-                                <Column width="12%"><Text text="Policy" /></Column>
-                                <Column width="9%" hAlign="Center"><Text text="Attempt" /></Column>
-                                <Column width="9%" hAlign="Center"><Text text="Score" /></Column>
-                                <Column width="9%" hAlign="Center"><Text text="Percent" /></Column>
-                                <Column width="10%" hAlign="Center"><Text text="Status" /></Column>
-                                <Column width="14%"><Text text="Submitted" /></Column>
-                                <Column width="15%"><Text text="Reference" /></Column>
-                                <Column width="12%" hAlign="Center"><Text text="Actions" /></Column>
-                            </columns>
-                            <items>
-                                <ColumnListItem vAlign="Middle" class="vaAdminEvaluationRow">
-                                    <customData>
-                                        <core:CustomData key="status" value="{admin>resultStatus}" writeToDom="true" />
-                                    </customData>
-                                    <cells>
-                                        <Text text="{admin>vendorId}" />
-                                        <Text text="{admin>policyId}" />
-                                        <Text text="{admin>attemptNo}" textAlign="Center" />
-                                        <Text text="{admin>scoreText}" textAlign="Center" />
-                                        <Text text="{admin>percentageText}" textAlign="Center" />
-                                        <HBox alignItems="Center" justifyContent="Center">
-                                            <Text
-                                                text="PASS"
-                                                visible="{admin>isPassed}"
-                                                class="vaAdminStatusPill vaAdminPassPill" />
-                                            <Text
-                                                text="FAIL"
-                                                visible="{admin>isFailed}"
-                                                class="vaAdminStatusPill vaAdminFailPill" />
-                                            <Text
-                                                text="{admin>resultStatus}"
-                                                visible="{= !${admin>isPassed} &amp;&amp; !${admin>isFailed} }"
-                                                class="vaAdminStatusPill" />
-                                        </HBox>
-                                        <Text text="{admin>submittedAt}" />
-                                        <Text text="{admin>referenceId}" />
-                                        <Button
-                                            text="View"
-                                            type="Transparent"
-                                            class="vaAdminViewResult vaSecondaryAction"
-                                            press=".onOpenResult" />
-                                    </cells>
-                                </ColumnListItem>
-                            </items>
-                            <noData>
-                                <Text text="No assessments submitted yet." class="vaAdminEmptyText" />
-                            </noData>
-                        </Table>
-                    </HBox>
+                    <mvc:XMLView
+                        id="adminPoliciesContent"
+                        viewName="com.va.zvaadmindash.view.AdminPolicies"
+                        visible="{= ${admin>/activeSection} === 'policies' }"/>
+                    <mvc:XMLView
+                        id="adminVendorsContent"
+                        viewName="com.va.zvaadmindash.view.AdminVendors"
+                        visible="{= ${admin>/activeSection} === 'vendors' }"/>
+                    <mvc:XMLView
+                        id="adminQuestionsContent"
+                        viewName="com.va.zvaadmindash.view.AdminQuestions"
+                        visible="{= ${admin>/activeSection} === 'questions' }"/>
+                    <mvc:XMLView
+                        id="adminOverdueContent"
+                        viewName="com.va.zvaadmindash.view.AdminOverdue"
+                        visible="{= ${admin>/activeSection} === 'overdue' }"/>
                 </VBox>
             </VBox>
-            <core:Fragment fragmentName="com.va.zvaadmindash.view.fragment.PortalFooter" type="XML" />
-        </VBox>
-    </VBox>
+        </tnt:mainContents>
+    </tnt:ToolPage>
 </mvc:View>

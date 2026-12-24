@@ -14,6 +14,13 @@
                     <Text text="A single place to manage vendor policies, complete assessments, and track compliance."
                         class="vaHeroSubtitle"/>
                 </VBox>
+                <MessageStrip
+                    text="{app>/loginError}"
+                    type="Error"
+                    showIcon="true"
+                    showCloseButton="false"
+                    visible="{= ${app>/loginError} !== '' }"
+                    class="vaLoginError"/>
 
                 <HBox wrap="Wrap" alignItems="Stretch" class="vaLoginContainer">
                     <VBox class="vaCard vaLoginCard">
@@ -29,15 +36,22 @@
                                 class="vaSubText vaCardDescription"/>
                         </VBox>
                         <VBox class="vaCardForm">
-                            <Label text="Vendor ID" labelFor="vendorIdInput" required="true"/>
+                            <Label text="Vendor ID or Email" labelFor="vendorIdInput" required="true"/>
                             <Input id="vendorIdInput" width="100%"
-                                placeholder="Enter your Vendor ID"
+                                placeholder="Enter your Vendor ID or email"
                                 value="{app>/enteredVendorId}" submit=".onVendorLogin"
                                 class="vaFormInput"/>
                             <Button text="Continue as Vendor" type="Transparent" width="100%"
                                 press=".onVendorLogin"
-                                enabled="{= ${app>/enteredVendorId} !== '' }"
+                                enabled="{= ${app>/enteredVendorId} !== '' &amp;&amp; !${app>/loginBusy} }"
                                 class="vaPrimaryAction"/>
+                            <Button
+                                text="Preview Vendor Portal"
+                                type="Transparent"
+                                width="100%"
+                                visible="{app>/demoMode}"
+                                press=".onPreviewVendor"
+                                class="vaSecondaryAction vaDemoAction"/>
                         </VBox>
                     </VBox>
 
@@ -54,12 +68,21 @@
                                 class="vaSubText vaCardDescription"/>
                         </VBox>
                         <VBox class="vaCardForm">
-                            <Label text="Admin Passcode" labelFor="adminPinInput" required="true"/>
-                            <Input id="adminPinInput" type="Password" width="100%"
-                                placeholder="Enter passcode (default: admin)"
-                                value="{app>/adminPin}" submit=".onAdminLogin" class="vaFormInput"/>
-                            <Button text="Open Admin Dashboard" type="Transparent" width="100%"
-                                press=".onAdminLogin" class="vaSecondaryAction"/>
+                            <Label text="Admin ID or Email" labelFor="adminIdentifierInput" required="true"/>
+                            <Input id="adminIdentifierInput" width="100%"
+                                placeholder="Enter your Admin ID or email"
+                                value="{app>/adminIdentifier}" submit=".onAdminLogin" class="vaFormInput"/>
+                            <Button text="Sign In as Admin" type="Transparent" width="100%"
+                                press=".onAdminLogin"
+                                enabled="{= ${app>/adminIdentifier} !== '' &amp;&amp; !${app>/loginBusy} }"
+                                class="vaSecondaryAction"/>
+                            <Button
+                                text="Open Admin Preview (No Data)"
+                                type="Transparent"
+                                width="100%"
+                                visible="{app>/demoMode}"
+                                press=".onPreviewAdmin"
+                                class="vaSecondaryAction vaDemoAction"/>
                         </VBox>
                     </VBox>
                 </HBox>

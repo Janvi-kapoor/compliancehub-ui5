@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
-    "sap/m/MessageToast"
-], (Controller, JSONModel, MessageBox, MessageToast) => {
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/service/vendorNotifications"
+], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications) => {
     "use strict";
 
     function escapeODataLiteral(sValue) {
@@ -100,6 +101,15 @@ sap.ui.define([
                 this._route.detachPatternMatched(this._onRouteMatched, this);
             }
             this._destroyBindings();
+            vendorNotifications.destroy(this);
+        },
+
+        onToggleNotifications(oEvent) {
+            vendorNotifications.toggle(this, oEvent);
+        },
+
+        onMarkNotificationRead(oEvent) {
+            vendorNotifications.markAsRead(this, oEvent);
         },
 
         onAfterRendering() {
@@ -255,7 +265,7 @@ sap.ui.define([
                     percentage: iPercentage,
                     resultStatus: sStatus,
                     submittedAt: formatDateTime(oEvaluation.SubmittedAt),
-                    referenceId: "REF-" + sEvalUuid.slice(-8).toUpperCase(),
+                    referenceId: "REF-" + String(sEvalUuid || "").slice(-8).toUpperCase(),
                     scoreRingSvg: createScoreRing(iPercentage, iScore, iTotal, bPassed),
                     resultMessage: bPassed
                         ? "Congratulations! You have met the 70% pass mark."

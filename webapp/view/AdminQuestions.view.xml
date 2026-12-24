@@ -1,0 +1,217 @@
+<mvc:View
+    controllerName="com.va.zvaadmindash.controller.AdminQuestions"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <VBox width="100%" class="vaQuestionsWorkspace">
+        <VBox class="vaAdminCard vaQuestionSelectorCard">
+            <HBox
+                class="vaQuestionSelectorRow"
+                alignItems="End"
+                justifyContent="SpaceBetween"
+                wrap="Wrap">
+                <HBox class="vaQuestionSelectorFields" alignItems="End" wrap="Wrap">
+                    <VBox class="vaQuestionPolicyField">
+                        <Label text="Policy"/>
+                        <Select
+                            selectedKey="{questions>/selectedPolicyId}"
+                            change=".onPolicyChange"
+                            items="{questions>/policies}"
+                            class="vaQuestionPolicySelect">
+                            <core:Item
+                                key="{questions>PolicyId}"
+                                text="{questions>displayText}"/>
+                        </Select>
+                    </VBox>
+                    <VBox class="vaQuestionStatusField">
+                        <Label text="Status"/>
+                        <Select
+                            selectedKey="{questions>/statusFilter}"
+                            change=".onStatusFilterChange"
+                            class="vaQuestionStatusSelect">
+                            <items>
+                                <core:Item key="ALL" text="All statuses"/>
+                                <core:Item key="D" text="Draft"/>
+                                <core:Item key="A" text="Approved"/>
+                                <core:Item key="R" text="Rejected"/>
+                            </items>
+                        </Select>
+                    </VBox>
+                </HBox>
+                <HBox class="vaQuestionToolbarActions" justifyContent="End" wrap="Wrap">
+                    <Button
+                        text="Generate with AI"
+                        icon="sap-icon://lightbulb"
+                        type="Default"
+                        enabled="{= ${questions>/hasPolicy} || ${questions>/isPreview} }"
+                        press=".onOpenAiDialog"
+                        class="vaQuestionSecondaryAction"/>
+                    <Button
+                        text="Upload Excel / CSV"
+                        icon="sap-icon://upload"
+                        type="Default"
+                        enabled="{= ${questions>/hasPolicy} || ${questions>/isPreview} }"
+                        press=".onOpenUploadDialog"
+                        class="vaQuestionSecondaryAction"/>
+                    <Button
+                        text="+ Add Question"
+                        type="Emphasized"
+                        enabled="{= ${questions>/hasPolicy} || ${questions>/isPreview} }"
+                        press=".onAddQuestion"
+                        class="vaQuestionPrimaryAction"/>
+                </HBox>
+            </HBox>
+
+            <HBox class="vaQuestionSummaryRow" justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap">
+                <HBox class="vaQuestionSummaryPills" wrap="Wrap">
+                    <HBox class="vaQuestionSummaryPill">
+                        <Text text="Total"/>
+                        <Text text="{questions>/counts/total}" class="vaQuestionSummaryValue"/>
+                    </HBox>
+                    <HBox class="vaQuestionSummaryPill vaQuestionDraftSummary">
+                        <Text text="Draft"/>
+                        <Text text="{questions>/counts/draft}" class="vaQuestionSummaryValue"/>
+                    </HBox>
+                    <HBox class="vaQuestionSummaryPill vaQuestionApprovedSummary">
+                        <Text text="Approved"/>
+                        <Text text="{questions>/counts/approved}" class="vaQuestionSummaryValue"/>
+                    </HBox>
+                    <HBox class="vaQuestionSummaryPill vaQuestionRejectedSummary">
+                        <Text text="Rejected"/>
+                        <Text text="{questions>/counts/rejected}" class="vaQuestionSummaryValue"/>
+                    </HBox>
+                </HBox>
+                <Text text="{questions>/selectedPolicyLabel}" class="vaQuestionSelectedPolicy"/>
+            </HBox>
+        </VBox>
+
+        <VBox class="vaAdminCard vaQuestionTableCard">
+            <HBox
+                class="vaQuestionTableToolbar"
+                alignItems="Center"
+                justifyContent="SpaceBetween"
+                wrap="Wrap">
+                <VBox>
+                    <Title text="Questions" level="H2" class="vaAdminSectionTitle"/>
+                    <Text text="{questions>/resultCountText}" class="vaAdminSectionSubtitle"/>
+                </VBox>
+                <Button
+                    text="{= 'Approve All Drafts (' + ${questions>/counts/draft} + ')' }"
+                    icon="sap-icon://accept"
+                    type="Default"
+                    enabled="{= ${questions>/counts/draft} > 0 &amp;&amp; ${questions>/selectedPolicyId} !== '' }"
+                    press=".onApproveAllDrafts"
+                    class="vaQuestionApproveAll"/>
+            </HBox>
+            <VBox visible="{questions>/loading}" class="vaAdminLoading vaQuestionLoading">
+                <BusyIndicator size="2rem"/>
+                <Text text="{questions>/loadingText}"/>
+            </VBox>
+            <MessageStrip
+                text="{questions>/error}"
+                type="Error"
+                showIcon="true"
+                showCloseButton="false"
+                visible="{= ${questions>/error} !== '' }"
+                class="vaAdminError"/>
+            <VBox
+                visible="{= !${questions>/loading} &amp;&amp; ${questions>/error} === '' &amp;&amp; ${questions>/selectedPolicyId} === '' }"
+                alignItems="Center"
+                justifyContent="Center"
+                class="vaQuestionEmptyState">
+                <core:Icon src="sap-icon://document-text" size="1.8rem" class="vaQuestionEmptyIcon"/>
+                <Text text="Select a policy above to view or add questions." class="vaQuestionEmptyText"/>
+            </VBox>
+            <VBox
+                visible="{= !${questions>/loading} &amp;&amp; ${questions>/error} === '' &amp;&amp; ${questions>/hasPolicy} &amp;&amp; !${questions>/hasRows} }"
+                alignItems="Center"
+                justifyContent="Center"
+                class="vaQuestionEmptyState">
+                <core:Icon src="sap-icon://question-mark" size="1.8rem" class="vaQuestionEmptyIcon"/>
+                <Text
+                    text="No questions added for this policy yet. Use '+ Add Question', 'Upload Excel / CSV', or 'Generate with AI'."
+                    class="vaQuestionEmptyText"/>
+            </VBox>
+            <VBox
+                visible="{= !${questions>/loading} &amp;&amp; ${questions>/error} === '' &amp;&amp; ${questions>/hasRows} &amp;&amp; !${questions>/hasVisibleRows} }"
+                alignItems="Center"
+                justifyContent="Center"
+                class="vaQuestionEmptyState">
+                <core:Icon src="sap-icon://filter" size="1.8rem" class="vaQuestionEmptyIcon"/>
+                <Text text="No questions match the selected status filter." class="vaQuestionEmptyText"/>
+            </VBox>
+            <HBox
+                class="vaQuestionTableScroll"
+                visible="{= !${questions>/loading} &amp;&amp; ${questions>/error} === '' &amp;&amp; ${questions>/hasVisibleRows} }">
+                <Table
+                    id="questionTable"
+                    width="100%"
+                    items="{questions>/visibleRows}"
+                    class="vaQuestionsTable">
+                    <columns>
+                        <Column width="85px"><Text text="Q. ID"/></Column>
+                        <Column width="220px"><Text text="Question"/></Column>
+                        <Column width="250px"><Text text="Options (A-D)"/></Column>
+                        <Column width="75px" hAlign="Center"><Text text="Correct"/></Column>
+                        <Column width="100px"><Text text="Difficulty"/></Column>
+                        <Column width="90px"><Text text="Source"/></Column>
+                        <Column width="105px" hAlign="Center"><Text text="Status"/></Column>
+                        <Column width="260px" hAlign="Center"><Text text="Actions"/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem vAlign="Middle" class="vaQuestionRow">
+                            <cells>
+                                <Text text="{questions>QuestionId}"/>
+                                <Text text="{questions>QuestionText}" class="vaQuestionTextCell"/>
+                                <Text
+                                    text="{questions>optionsPreview}"
+                                    tooltip="{questions>optionsTooltip}"
+                                    class="vaQuestionOptionsCell"/>
+                                <Text text="{questions>CorrectOption}" textAlign="Center"/>
+                                <Text text="{questions>Difficulty}"/>
+                                <Text text="{questions>Source}"/>
+                                <HBox alignItems="Center" justifyContent="Center">
+                                    <Text
+                                        text="{questions>statusText}"
+                                        class="vaQuestionStatusPill">
+                                        <customData>
+                                            <core:CustomData
+                                                key="status"
+                                                value="{questions>Status}"
+                                                writeToDom="true"/>
+                                        </customData>
+                                    </Text>
+                                </HBox>
+                                <HBox
+                                    class="vaQuestionRowActions"
+                                    alignItems="Center"
+                                    justifyContent="Center">
+                                    <Button
+                                        text="Edit"
+                                        icon="sap-icon://edit"
+                                        type="Transparent"
+                                        press=".onEditQuestion"
+                                        class="vaQuestionRowAction"/>
+                                    <Button
+                                        text="Approve"
+                                        icon="sap-icon://accept"
+                                        type="Transparent"
+                                        visible="{= ${questions>Status} === 'D' || ${questions>Status} === 'R' }"
+                                        press=".onApproveQuestion"
+                                        class="vaQuestionRowAction"/>
+                                    <Button
+                                        text="Reject"
+                                        icon="sap-icon://decline"
+                                        type="Transparent"
+                                        visible="{= ${questions>Status} === 'D' }"
+                                        press=".onRejectQuestion"
+                                        class="vaQuestionRowAction vaQuestionRejectAction"/>
+                                </HBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </HBox>
+        </VBox>
+    </VBox>
+</mvc:View>

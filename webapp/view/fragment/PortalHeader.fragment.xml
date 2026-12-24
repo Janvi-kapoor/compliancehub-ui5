@@ -17,6 +17,21 @@
                     <Text text="{app>/backendStatusText}" class="vaStatusFull"/>
                 </HBox>
                 <HBox alignItems="Center" visible="{= ${app>/screen} !== 'login' }" class="vaUserActions">
+                    <HBox
+                        alignItems="Center"
+                        visible="{= ${app>/screen} === 'vendor' }"
+                        class="vaNotificationControl">
+                        <Button
+                            icon="sap-icon://bell"
+                            tooltip="Notifications"
+                            type="Transparent"
+                            press=".onToggleNotifications"
+                            class="vaNotificationBell"/>
+                        <Text
+                            text="{= ${app>/unreadNotificationCount} > 99 ? '99+' : ${app>/unreadNotificationCount} }"
+                            visible="{app>/hasUnreadNotifications}"
+                            class="vaNotificationCount"/>
+                    </HBox>
                     <Text text="{app>/vendorInitial}" class="vaAvatar"/>
                     <Text text="{app>/userLabel}" class="vaHeaderUser"/>
                     <Button text="Logout" icon="{app>/logoutIconUri}" iconFirst="true"

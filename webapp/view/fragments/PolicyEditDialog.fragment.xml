@@ -1,0 +1,134 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:unified="sap.ui.unified">
+    <Dialog
+        id="policyDialog"
+        title="{policyForm>/dialogTitle}"
+        contentWidth="680px"
+        draggable="true"
+        resizable="true"
+        class="vaPolicyDialog">
+        <content>
+            <VBox class="vaPolicyDialogContent">
+                <HBox wrap="Wrap" class="vaPolicyFormGrid">
+                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
+                        <Label text="Policy ID" required="true" labelFor="policyIdInput"/>
+                        <Input
+                            id="policyIdInput"
+                            value="{policyForm>/PolicyId}"
+                            maxLength="10"
+                            editable="{= !${policyForm>/isEdit} }"
+                            required="true"
+                            placeholder="Up to 10 characters"/>
+                    </VBox>
+                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
+                        <Label text="Title" required="true" labelFor="policyTitleInput"/>
+                        <Input
+                            id="policyTitleInput"
+                            value="{policyForm>/Title}"
+                            maxLength="120"
+                            required="true"
+                            placeholder="Policy title"/>
+                    </VBox>
+                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
+                        <Label text="Category" required="true" labelFor="policyCategoryInput"/>
+                        <ComboBox
+                            id="policyCategoryInput"
+                            selectedKey="{policyForm>/Category}"
+                            value="{policyForm>/Category}"
+                            editable="{policyForm>/categoryEditable}"
+                            maxLength="20"
+                            required="true"
+                            placeholder="Select or enter a category"
+                            items="{policyForm>/categories}">
+                            <core:Item key="{policyForm>key}" text="{policyForm>text}"/>
+                        </ComboBox>
+                    </VBox>
+                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
+                        <Label text="Risk Level" required="true" labelFor="policyRiskLevelInput"/>
+                        <Select
+                            id="policyRiskLevelInput"
+                            selectedKey="{policyForm>/RiskLevel}"
+                            change=".onRiskLevelChange">
+                            <items>
+                                <core:Item key="LOW" text="LOW — Read &amp; Acknowledge"/>
+                                <core:Item key="HIGH" text="HIGH — Read + Assessment Quiz"/>
+                            </items>
+                        </Select>
+                    </VBox>
+                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
+                        <Label text="Target Type" required="true" labelFor="policyTargetTypeInput"/>
+                        <ComboBox
+                            id="policyTargetTypeInput"
+                            selectedKey="{policyForm>/TargetType}"
+                            value="{policyForm>/TargetType}"
+                            maxLength="20"
+                            required="true"
+                            placeholder="e.g. ALL, IT, LOGISTICS">
+                            <items>
+                                <core:Item key="ALL" text="ALL"/>
+                                <core:Item key="IT" text="IT"/>
+                                <core:Item key="HR" text="HR"/>
+                                <core:Item key="SAFETY" text="SAFETY"/>
+                                <core:Item key="LOGISTICS" text="LOGISTICS"/>
+                            </items>
+                        </ComboBox>
+                    </VBox>
+                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
+                        <Label text="Pass Score (%)" labelFor="policyPassScoreInput"/>
+                        <Input
+                            id="policyPassScoreInput"
+                            value="{policyForm>/PassScore}"
+                            type="Number"
+                            min="0"
+                            max="100"
+                            enabled="{= ${policyForm>/RiskLevel} === 'HIGH' }"
+                            required="{= ${policyForm>/RiskLevel} === 'HIGH' }"/>
+                    </VBox>
+                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
+                        <Label text="Version No" required="true" labelFor="policyVersionInput"/>
+                        <Input
+                            id="policyVersionInput"
+                            value="{policyForm>/VersionNo}"
+                            maxLength="10"
+                            required="true"
+                            placeholder="v1.0"/>
+                    </VBox>
+                </HBox>
+
+                <VBox class="vaPolicyUploadSection">
+                    <Label text="Policy Content / PDF Upload" labelFor="policyFileUploader"/>
+                    <unified:FileUploader
+                        id="policyFileUploader"
+                        name="policyFile"
+                        buttonText="Choose PDF or TXT"
+                        fileType="pdf,txt"
+                        sameFilenameAllowed="true"
+                        change=".onPolicyFileChange"
+                        class="vaPolicyFileUploader"/>
+                    <MessageStrip
+                        text="TXT files are read into the description. PDF extraction is used when a PDF.js text extractor is available; otherwise paste or edit the policy text below. PDF files are not stored."
+                        type="Information"
+                        showIcon="true"
+                        showCloseButton="false"
+                        class="vaPolicyUploadHint"/>
+                    <Label text="Description" required="true" labelFor="policyDescriptionInput"/>
+                    <TextArea
+                        id="policyDescriptionInput"
+                        value="{policyForm>/Description}"
+                        rows="8"
+                        growing="true"
+                        growingMaxLines="18"
+                        placeholder="Paste or edit the policy text here"/>
+                </VBox>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Save Policy" type="Emphasized" press=".onSavePolicy"/>
+        </beginButton>
+        <endButton>
+            <Button text="Cancel" press=".onCancelPolicy"/>
+        </endButton>
+    </Dialog>
+</core:FragmentDefinition>
