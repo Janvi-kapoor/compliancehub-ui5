@@ -54,6 +54,19 @@ sap.ui.define([
         return sPolicyId + "|" + sQuestionId;
     }
 
+    function bindPolicyQuestions(oModel, sPolicyId, sSelect) {
+        return oModel.bindList(
+            "/AdminQuestion",
+            undefined,
+            undefined,
+            [new Filter("PolicyId", FilterOperator.EQ, sPolicyId)],
+            {
+                $select: sSelect,
+                $$groupId: "$direct"
+            }
+        );
+    }
+
     async function requestAllContexts(oBinding) {
         const aContexts = [];
         let iStart = 0;
@@ -435,7 +448,10 @@ sap.ui.define([
                 undefined,
                 undefined,
                 [oFilter],
-                { $select: POLICY_SELECT }
+                {
+                    $select: POLICY_SELECT,
+                    $$groupId: "$direct"
+                }
             );
             this._policyBinding = oBinding;
 
@@ -511,13 +527,12 @@ sap.ui.define([
         async _loadQuestions(sPolicyId) {
             const oQuestions = this.getView().getModel("questions");
             const oModel = this.getOwnerComponent().getModel();
-            const oPolicyContext = this._policyContexts.get(sPolicyId);
             if (!sPolicyId) {
                 this._setQuestionRows([]);
                 return;
             }
-            if (!oPolicyContext || !oModel) {
-                oQuestions.setProperty("/error", "The selected policy context is unavailable. Refresh and try again.");
+            if (!oModel) {
+                oQuestions.setProperty("/error", "The SAP OData service is unavailable.");
                 return;
             }
             if (this._questionBinding) {
@@ -528,13 +543,7 @@ sap.ui.define([
             oQuestions.setProperty("/loading", true);
             oQuestions.setProperty("/loadingText", "Loading questions for " + sPolicyId + "...");
             oQuestions.setProperty("/error", "");
-            const oBinding = oModel.bindList(
-                "_Questions",
-                oPolicyContext,
-                undefined,
-                undefined,
-                { $select: QUESTION_SELECT }
-            );
+            const oBinding = bindPolicyQuestions(oModel, sPolicyId, QUESTION_SELECT);
             this._questionBinding = oBinding;
             let bLoadSucceeded = false;
             try {
@@ -544,18 +553,18 @@ sap.ui.define([
                 }
                 const aRows = aContexts.map((oContext) => {
                     const oQuestion = oContext.getObject() || {};
-                    const sPolicyId = String(oQuestion.PolicyId || "");
+                    const sRowPolicyId = String(oQuestion.PolicyId || "");
                     const sQuestionId = String(oQuestion.QuestionId || "");
                     const sStatus = String(oQuestion.Status || "");
                     this._questionContexts.set(
-                        questionContextKey(sPolicyId, sQuestionId),
+                        questionContextKey(sRowPolicyId, sQuestionId),
                         oContext
                     );
                     const aOptions = ["A", "B", "C", "D"].map((sLetter) =>
                         sLetter + ": " + String(oQuestion["Option" + sLetter] || "")
                     );
                     return Object.assign({}, oQuestion, {
-                        PolicyId: sPolicyId,
+                        PolicyId: sRowPolicyId,
                         QuestionId: sQuestionId,
                         QuestionText: String(oQuestion.QuestionText || ""),
                         OptionA: String(oQuestion.OptionA || ""),
@@ -749,7 +758,9 @@ sap.ui.define([
                         "OptionD",
                         "CorrectOption",
                         "Difficulty"
-                    ].map((sProperty) => oContext.setProperty(sProperty, oQuestion[sProperty])));
+                    ].map((sProperty) =>
+                        oContext.setProperty(sProperty, oQuestion[sProperty], "$direct")
+                    ));
                 } else {
                     await this._createDraftQuestions(sPolicyId, [oQuestion], "MANUAL");
                 }
@@ -762,18 +773,11 @@ sap.ui.define([
         },
 
         async _loadExistingQuestionIds(sPolicyId) {
-            const oPolicyContext = this._policyContexts.get(sPolicyId);
             const oModel = this.getOwnerComponent().getModel();
-            if (!oPolicyContext || !oModel) {
-                throw new Error("The selected policy context is unavailable. Refresh and try again.");
+            if (!oModel) {
+                throw new Error("The SAP OData service is unavailable.");
             }
-            const oBinding = oModel.bindList(
-                "_Questions",
-                oPolicyContext,
-                undefined,
-                undefined,
-                { $select: "QuestionId" }
-            );
+            const oBinding = bindPolicyQuestions(oModel, sPolicyId, "QuestionId");
             try {
                 const aContexts = await requestAllContexts(oBinding);
                 return new Set(aContexts.map((oContext) =>
@@ -795,7 +799,13 @@ sap.ui.define([
                     ? { createdCount: 0, skippedCount: 0, failedCount: 0, errors: [] }
                     : 0;
             }
-            const oBinding = this.getOwnerComponent().getModel().bindList("_Questions", oPolicyContext);
+            const oBinding = this.getOwnerComponent().getModel().bindList(
+                "_Questions",
+                oPolicyContext,
+                undefined,
+                undefined,
+                { $$updateGroupId: "$direct" }
+            );
             let iCreated = 0;
             let iSkipped = 0;
             let iFailed = 0;
@@ -1156,7 +1166,7 @@ sap.ui.define([
                 oContext
             );
             try {
-                await oAction.execute();
+                await oAction.execute("$direct");
                 MessageToast.show(sAction === "approveQuestion" ? "Question approved." : "Question rejected.");
                 await this._loadQuestions(oQuestion.PolicyId);
             } catch (oError) {
@@ -1200,7 +1210,7 @@ sap.ui.define([
                         oContext
                     );
                     try {
-                        await oAction.execute();
+                        await oAction.execute("$direct");
                     } finally {
                         oAction.destroy();
                     }
