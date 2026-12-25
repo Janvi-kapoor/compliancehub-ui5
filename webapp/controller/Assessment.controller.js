@@ -7,8 +7,6 @@ sap.ui.define([
 ], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications) => {
     "use strict";
 
-    const SERVICE_NAMESPACE = "com.sap.gateway.srvd.zui_va_compliance.v0001";
-
     const ASSESSMENT_DURATION_SECONDS = 10 * 60;
     const QUESTION_COUNT = 10;
     const SUBMISSION_TIMEOUT_MS = 30000;
@@ -26,6 +24,16 @@ sap.ui.define([
         });
         return Promise.race([promise, oTimeout]).finally(() => {
             window.clearTimeout(iTimeoutId);
+        });
+    }
+
+    function createClientEvaluationId() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+            return window.crypto.randomUUID();
+        }
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (sCharacter) => {
+            const iRandom = Math.floor(Math.random() * 16);
+            return (sCharacter === "x" ? iRandom : (iRandom & 0x3) | 0x8).toString(16);
         });
     }
 
@@ -464,6 +472,7 @@ sap.ui.define([
                         if (sAction === "Submit Assessment") {
                             return this._submitEvaluation(false);
                         }
+                        return undefined;
                     }
                 }
             );
@@ -488,9 +497,6 @@ sap.ui.define([
                 this._clearTimer();
             }
 
-            let oEvaluationBinding;
-            let oEvaluationContext;
-            let oSubmitAction;
             try {
                 const oAppModel = this.getOwnerComponent().getModel("app");
                 if (!oAppModel) {
@@ -527,56 +533,10 @@ sap.ui.define([
                 const nScorePercentage = iTotalQuestions
                     ? Math.round(iCorrectCount * 10000 / iTotalQuestions) / 100
                     : 0;
-                oEvaluationBinding = oModel.bindList(
-                    "/Evaluation",
-                    undefined,
-                    undefined,
-                    undefined,
-                    { $$updateGroupId: "$direct" }
-                );
-                oEvaluationContext = oEvaluationBinding.create({
-                    VendorId: sVendorId,
-                    PolicyId: sPolicyId,
-                    AttemptNo: iAttemptNo,
-                    TotalQuestions: iTotalQuestions,
-                    CorrectAnswers: iCorrectCount,
-                    ScorePct: nScorePercentage,
-                    ResultStatus: nScorePercentage >= nPassScore ? "PASS" : "FAIL"
-                });
-                try {
-                    await waitForSubmissionOperation(
-                        oEvaluationContext.created(),
-                        "Creating the evaluation"
-                    );
-                } catch (oError) {
-                    try {
-                        await waitForSubmissionOperation(
-                            oEvaluationContext.delete("$direct"),
-                            "Cancelling the failed evaluation create"
-                        );
-                    } catch (oCleanupError) {
-                        // Keep the cleanup failure visible alongside the submission error.
-                        // eslint-disable-next-line no-console
-                        console.error("Could not cancel the failed evaluation create:", oCleanupError);
-                    }
-                    throw oError;
-                }
-
-                const sEvalUuid = String(oEvaluationContext.getProperty("EvalId") || "");
-                if (!sEvalUuid) {
-                    throw new Error("The backend did not return an evaluation ID.");
-                }
-
-                oSubmitAction = oModel.bindContext(
-                    SERVICE_NAMESPACE + ".submitAssessment(...)",
-                    oEvaluationContext
-                );
-                await waitForSubmissionOperation(
-                    oSubmitAction.execute("$direct"),
-                    "Submitting the assessment"
-                );
-                oAppModel.setProperty("/lastAssessmentSummary", {
-                    evalId: sEvalUuid,
+                const sClientEvaluationId = createClientEvaluationId();
+                const oSummary = {
+                    evalId: sClientEvaluationId,
+                    clientEvalId: sClientEvaluationId,
                     vendorId: sVendorId,
                     policyId: sPolicyId,
                     policyTitle: oQuiz.getProperty("/policyTitle") || "",
@@ -588,11 +548,16 @@ sap.ui.define([
                     passScore: nPassScore,
                     submittedAt: new Date().toISOString(),
                     clientScored: true
-                });
+                };
+                oAppModel.setProperty("/lastAssessmentSummary", oSummary);
                 this._clearTimer();
                 this._allowExit = true;
                 this._removeNavigationGuards();
-                this._router.navTo("RouteResult", { evalId: sEvalUuid }, true);
+                this._router.navTo(
+                    "RouteResult",
+                    { evalId: sClientEvaluationId },
+                    true
+                );
             } catch (oError) {
                 const sMessage = oError && oError.message ? oError.message : String(oError);
                 // Submission failures must include the original backend error for diagnosis.
@@ -602,56 +567,63 @@ sap.ui.define([
                     styleClass: "zvaExitConfirm"
                 });
             } finally {
-                if (oSubmitAction) {
-                    oSubmitAction.destroy();
-                }
-                if (oEvaluationBinding) {
-                    oEvaluationBinding.destroy();
-                }
                 oQuiz.setProperty("/submitting", false);
             }
         },
 
         async _countCorrectAnswers(oModel, sPolicyId, aQuestions, mAnswers) {
-            const aBindings = [];
-            const iDeadline = Date.now() + SUBMISSION_TIMEOUT_MS;
+            const aQuestionIds = aQuestions.map((oQuestion) =>
+                String(oQuestion.id || "")
+            ).filter(Boolean);
+            if (!aQuestionIds.length) {
+                return 0;
+            }
+            const sQuestionFilter = aQuestionIds.map((sQuestionId) =>
+                "QuestionId eq '" + escapeODataLiteral(sQuestionId) + "'"
+            ).join(" or ");
+            const oAnswerBinding = oModel.bindList(
+                "/AdminQuestion",
+                undefined,
+                undefined,
+                undefined,
+                {
+                    $select: "PolicyId,QuestionId,Status,CorrectOption",
+                    $filter: "PolicyId eq '" + escapeODataLiteral(sPolicyId) +
+                        "' and (" + sQuestionFilter + ")",
+                    $$groupId: "$direct"
+                }
+            );
             let iCorrectCount = 0;
             try {
-                for (const oQuestion of aQuestions) {
-                    const sQuestionId = String(oQuestion.id || "");
-                    const sQuestionPath = "/AdminQuestion(PolicyId='" +
-                        escapeODataLiteral(sPolicyId) + "',QuestionId='" +
-                        escapeODataLiteral(sQuestionId) + "')";
-                    const oQuestionBinding = oModel.bindContext(
-                        sQuestionPath,
-                        undefined,
+                const aAnswerContexts = await waitForSubmissionOperation(
+                    oAnswerBinding.requestContexts(0, aQuestionIds.length),
+                    "Loading the approved answer keys"
+                );
+                const mAnswerKeys = new Map(aAnswerContexts.map((oContext) => {
+                    const oQuestion = oContext.getObject() || {};
+                    return [
+                        String(oQuestion.QuestionId || ""),
                         {
-                            $select: "QuestionId,Status,CorrectOption",
-                            $$groupId: "$direct"
+                            status: String(oQuestion.Status || "").trim().toUpperCase(),
+                            correctOption: String(oQuestion.CorrectOption || "")
+                                .trim()
+                                .toUpperCase()
                         }
-                    );
-                    aBindings.push(oQuestionBinding);
-                    const iRemainingTimeout = Math.max(1, iDeadline - Date.now());
-                    const oAdminQuestion = await waitForSubmissionOperation(
-                        oQuestionBinding.requestObject(),
-                        "Loading the answer key for question " + sQuestionId,
-                        iRemainingTimeout
-                    );
-                    if (!oAdminQuestion ||
-                        String(oAdminQuestion.Status || "").trim().toUpperCase() !== "A") {
+                    ];
+                }));
+                for (const sQuestionId of aQuestionIds) {
+                    const oAnswerKey = mAnswerKeys.get(sQuestionId);
+                    if (!oAnswerKey || oAnswerKey.status !== "A") {
                         throw new Error(
                             "The answer key for question " + sQuestionId +
                             " is unavailable. No evaluation was submitted."
                         );
                     }
 
-                    const sCorrectKey = String(oAdminQuestion.CorrectOption || "")
-                        .trim()
-                        .toUpperCase();
                     const sSelectedKey = String(mAnswers[sQuestionId] || "")
                         .trim()
                         .toUpperCase();
-                    if (!/^[A-D]$/.test(sCorrectKey) ||
+                    if (!/^[A-D]$/.test(oAnswerKey.correctOption) ||
                         (sSelectedKey && !/^[A-D]$/.test(sSelectedKey))) {
                         throw new Error(
                             "Question " + sQuestionId +
@@ -659,13 +631,13 @@ sap.ui.define([
                         );
                     }
 
-                    if (sSelectedKey && sSelectedKey === sCorrectKey) {
+                    if (sSelectedKey && sSelectedKey === oAnswerKey.correctOption) {
                         iCorrectCount += 1;
                     }
                 }
                 return iCorrectCount;
             } finally {
-                aBindings.forEach((oBinding) => oBinding.destroy());
+                oAnswerBinding.destroy();
             }
         },
 

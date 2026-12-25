@@ -405,7 +405,7 @@ sap.ui.define([
                 submittedAt: formatDateTime(oSummary.submittedAt),
                 referenceId: "REF-" + String(sEvaluationId || "").slice(-8).toUpperCase(),
                 scoreRingSvg: createScoreRing(iPercentage, iScore, iTotal, bPassed),
-                scoreSourceNote: "This summary score was computed in the portal from your selected answers. No question-by-question details are shown.",
+                scoreSourceNote: "Score calculated in the portal by matching your selected answers. SAP did not save an evaluation record; this report is available for this session only.",
                 resultMessage: bPassed
                     ? "Congratulations! You have met the " + nPassScore + "% pass mark."
                     : iAttempt >= 3
