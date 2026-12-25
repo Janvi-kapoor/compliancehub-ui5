@@ -78,6 +78,44 @@ sap.ui.define([
         return String(sQuestionId || "").trim().toUpperCase();
     }
 
+    function questionCountFromPrompt(sPrompt) {
+        const sText = String(sPrompt || "").trim();
+        const oTotalMatch = sText.match(
+            /\b(?:generate|create|make|write|need|want)\s+(?:exactly\s+)?(\d+)\s+(?:mcqs?|questions?)\b/i
+        ) || sText.match(/\b(?:exactly|total)\s+(\d+)\s+(?:mcqs?|questions?)\b/i) ||
+            sText.match(/\b(\d+)\s+(?:mcqs?|questions?)\b/i);
+        if (oTotalMatch) {
+            return Number(oTotalMatch[1]);
+        }
+
+        const rDifficultyCount = /\b(\d+)\s+(easy|medium|hard)\b/gi;
+        let oDifficultyMatch = rDifficultyCount.exec(sText);
+        let iDifficultyTotal = 0;
+        let iDifficultyCount = 0;
+        while (oDifficultyMatch) {
+            iDifficultyTotal += Number(oDifficultyMatch[1]);
+            iDifficultyCount += 1;
+            oDifficultyMatch = rDifficultyCount.exec(sText);
+        }
+        if (iDifficultyCount > 1) {
+            return iDifficultyTotal;
+        }
+
+        const oSingleDifficultyTotal = sText.match(
+            /\b(\d+)\s+(?:easy|medium|hard)\s+(?:mcqs?|questions?)\b/i
+        );
+        if (oSingleDifficultyTotal) {
+            return Number(oSingleDifficultyTotal[1]);
+        }
+
+        const oImpliedTotalMatch = sText.match(
+            /\b(?:generate|create|make|write|need|want)\s+(?:exactly\s+)?(\d+)\s+(?:(?:easy|medium|hard)\s+)?(?:mcqs?|questions?)\b/i
+        ) || sText.match(
+            /\b(?:generate|create|make|write|need|want)\s+(?:exactly\s+)?(\d+)(?:\s+(?:about|on|focused|focusing)\b.*)?$/i
+        );
+        return oImpliedTotalMatch ? Number(oImpliedTotalMatch[1]) : null;
+    }
+
     function isDuplicateKeyError(oError) {
         const sResponseText = oError && oError.responseText || "";
         return /key value is already in use|duplicate key|already exists/i.test(
@@ -95,8 +133,22 @@ sap.ui.define([
         oPayload.Status = "D";
         try {
             const oCreatedContext = oBinding.create(oPayload);
-            await oCreatedContext.created();
-            return { created: true };
+            try {
+                await oCreatedContext.created();
+                return { created: true };
+            } catch (oError) {
+                try {
+                    await oCreatedContext.delete("$direct");
+                } catch (oCleanupError) {
+                    const oCombinedError = new Error(
+                        errorMessage(oError) + " Failed to clear the pending create: " +
+                        errorMessage(oCleanupError)
+                    );
+                    oCombinedError.cause = oError;
+                    return { error: oCombinedError };
+                }
+                return { error: oError };
+            }
         } catch (oError) {
             return { error: oError };
         }
@@ -331,6 +383,10 @@ sap.ui.define([
                 totalQuestions: 10,
                 difficulty: "MIXED",
                 customPrompt: "",
+                policyDescriptionPreview: "",
+                policyDescriptionLength: 0,
+                generating: false,
+                saving: false,
                 descriptionWarning: "",
                 status: "",
                 statusType: "Information",
@@ -884,8 +940,8 @@ sap.ui.define([
                     : 0;
             }
             const oBinding = this.getOwnerComponent().getModel().bindList(
-                "/AdminQuestion",
-                undefined,
+                "_Questions",
+                oPolicyContext,
                 undefined,
                 undefined,
                 { $$updateGroupId: "$direct" }
@@ -1131,44 +1187,87 @@ sap.ui.define([
                 MessageToast.show("Select a policy before generating questions.");
                 return;
             }
+            const sPolicyDescription = String(oPolicy && oPolicy.Description || "");
             this.getView().getModel("ai").setData({
                 policyId: sPolicyId || "",
                 policyTitle: oPolicy ? oPolicy.Title : "",
-                policyDescription: oPolicy ? oPolicy.Description || "" : "",
+                policyDescription: sPolicyDescription,
+                policyDescriptionPreview: sPolicyDescription.slice(0, 260),
+                policyDescriptionLength: sPolicyDescription.length,
                 totalQuestions: 10,
                 difficulty: "MIXED",
                 customPrompt: "",
-                descriptionWarning: !oPolicy || !oPolicy.Description
-                    ? "This policy has no description. Add topic-specific instructions below or update the policy before generating questions."
+                descriptionWarning: !sPolicyDescription.trim()
+                    ? "This policy has no extracted description text. Update the policy description before generating grounded questions."
                     : "",
                 status: "",
                 statusType: "Information",
                 promptPreview: "",
                 previewRows: [],
                 previewCountText: "0 questions",
-                selectedCount: 0
+                selectedCount: 0,
+                generating: false,
+                saving: false
             });
             await this._loadFragment("QuestionAiDialog", "_aiDialog");
         },
 
-        onGenerateAiDrafts() {
+        async onGenerateAiDrafts() {
             const oAi = this.getView().getModel("ai");
+            if (oAi.getProperty("/generating") || oAi.getProperty("/saving")) {
+                return;
+            }
+            const sCustomPrompt = String(oAi.getProperty("/customPrompt") || "").trim();
+            const iPromptCount = questionCountFromPrompt(sCustomPrompt);
+            if (iPromptCount !== null) {
+                if (!Number.isInteger(iPromptCount) || iPromptCount < 1 || iPromptCount > 30) {
+                    MessageBox.error("The custom prompt requests an invalid question count. Use 1 to 30.");
+                    return;
+                }
+                oAi.setProperty("/totalQuestions", iPromptCount);
+            }
             const sCount = String(oAi.getProperty("/totalQuestions") || "").trim();
             const iCount = Number(sCount);
             if (!sCount || !Number.isInteger(iCount) || iCount < 1 || iCount > 30) {
                 MessageBox.error("Enter a whole number of questions from 1 to 30.");
                 return;
             }
+            const sPolicyDescription = String(oAi.getProperty("/policyDescription") || "").trim();
+            if (!sPolicyDescription) {
+                MessageBox.error("The selected policy has no description text. Add the extracted policy text before generating questions.");
+                return;
+            }
             const oRequest = {
                 policyTitle: oAi.getProperty("/policyTitle"),
-                policyDescription: oAi.getProperty("/policyDescription"),
+                policyDescription: sPolicyDescription.slice(0, 6000),
                 totalQuestions: iCount,
                 difficulty: oAi.getProperty("/difficulty") || "MIXED",
-                customPrompt: oAi.getProperty("/customPrompt")
+                customPrompt: sCustomPrompt
             };
-            aiQuestionService.generateQuestions(oRequest).then((oResult) => {
-                const aPreviewRows = prepareUniquePreviews(oResult.questions || []);
+            oAi.setProperty("/generating", true);
+            oAi.setProperty("/status", "");
+            oAi.setProperty("/previewRows", []);
+            oAi.setProperty("/previewCountText", "Generating " + iCount + " questions...");
+            oAi.setProperty("/selectedCount", 0);
+            try {
+                const oResult = await aiQuestionService.generateQuestions(oRequest);
                 oAi.setProperty("/promptPreview", oResult.prompt);
+                if (!oResult.configured) {
+                    oAi.setProperty("/previewCountText", "0 questions");
+                    oAi.setProperty("/status", oResult.message);
+                    oAi.setProperty("/statusType", "Warning");
+                    return;
+                }
+                const aPreviewRows = prepareUniquePreviews(oResult.questions || []).map((oRow) =>
+                    Object.assign({}, oRow, {
+                        optionPreview: [
+                            "A. " + oRow.OptionA,
+                            "B. " + oRow.OptionB,
+                            "C. " + oRow.OptionC,
+                            "D. " + oRow.OptionD
+                        ].join("   ·   ")
+                    })
+                );
                 oAi.setProperty("/previewRows", aPreviewRows);
                 oAi.setProperty("/previewCountText", aPreviewRows.length + (
                     aPreviewRows.length === 1 ? " question" : " questions"
@@ -1176,14 +1275,18 @@ sap.ui.define([
                 oAi.setProperty("/selectedCount", aPreviewRows.filter((oRow) =>
                     oRow.selected && oRow.isValid
                 ).length);
-                oAi.setProperty("/status", oResult.configured
-                    ? "Questions generated. Review the preview and save selected items as drafts."
-                    : oResult.message);
-                oAi.setProperty("/statusType", oResult.configured ? "Success" : "Information");
-            }).catch((oError) => {
-                oAi.setProperty("/status", "Could not prepare the AI request: " + errorMessage(oError));
+                oAi.setProperty("/status",
+                    "Questions generated. Review or uncheck items before saving them as drafts.");
+                oAi.setProperty("/statusType", "Success");
+            } catch (oError) {
+                const sError = errorMessage(oError);
+                oAi.setProperty("/previewCountText", "0 questions");
+                oAi.setProperty("/status", sError);
                 oAi.setProperty("/statusType", "Error");
-            });
+                MessageBox.error(sError);
+            } finally {
+                oAi.setProperty("/generating", false);
+            }
         },
 
         onAiQuestionSelectionChange() {
@@ -1194,6 +1297,9 @@ sap.ui.define([
 
         async onSaveSelectedAiDrafts() {
             const oAi = this.getView().getModel("ai");
+            if (oAi.getProperty("/generating") || oAi.getProperty("/saving")) {
+                return;
+            }
             const aRows = (oAi.getProperty("/previewRows") || [])
                 .filter((oRow) => oRow.selected && oRow.isValid);
             if (!aRows.length) {
@@ -1203,20 +1309,49 @@ sap.ui.define([
                 MessageBox.information("Preview mode is read-only. Sign in to SAP to save questions.");
                 return;
             }
+            const sPolicyId = String(oAi.getProperty("/policyId") || "");
+            oAi.setProperty("/saving", true);
             try {
-                const iCreated = await this._createDraftQuestions(
-                    oAi.getProperty("/policyId"),
-                    aRows,
-                    "AI"
+                const oPlan = await this._prepareQuestionUpload(sPolicyId, aRows);
+                if (!oPlan.questions.length) {
+                    if (oPlan.skippedCount) {
+                        this.getView().getModel("questions").setProperty("/statusFilter", "ALL");
+                        await this._loadQuestions(sPolicyId);
+                    }
+                    MessageBox.information(oPlan.skippedCount
+                        ? "All selected AI QuestionIds already exist for this policy."
+                        : "No selected AI questions are available to save.");
+                    return;
+                }
+                const oResult = await this._createDraftQuestions(
+                    sPolicyId,
+                    oPlan.questions,
+                    "AI",
+                    { continueOnError: true }
                 );
-                this._aiDialog.close();
-                if (iCreated) {
+                if (oResult.createdCount || oPlan.skippedCount || oResult.skippedCount) {
                     this.getView().getModel("questions").setProperty("/statusFilter", "ALL");
                 }
-                await this._loadQuestions(oAi.getProperty("/policyId"));
-                MessageToast.show(iCreated + " AI questions saved as drafts.");
+                if (oResult.createdCount || oResult.skippedCount || oResult.failedCount) {
+                    await this._loadQuestions(sPolicyId);
+                }
+                const iSkipped = oPlan.skippedCount + oResult.skippedCount;
+                const sSummary = oResult.createdCount + " saved as drafts, " +
+                    iSkipped + " skipped (duplicate), " + oResult.failedCount + " failed.";
+                if (oResult.createdCount) {
+                    this._aiDialog.close();
+                }
+                if (oResult.failedCount) {
+                    MessageBox.warning(sSummary + "\n\n" + oResult.errors.slice(0, 5).join("\n"));
+                } else if (oResult.createdCount) {
+                    MessageToast.show(sSummary);
+                } else {
+                    MessageBox.information(sSummary);
+                }
             } catch (oError) {
-                MessageBox.error("Could not save AI drafts: " + errorMessage(oError));
+                MessageBox.error(errorMessage(oError));
+            } finally {
+                oAi.setProperty("/saving", false);
             }
         },
 

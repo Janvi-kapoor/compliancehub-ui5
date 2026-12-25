@@ -3477,3 +3477,248 @@
     background: #fef2f2;
     color: #b91c1c;
 }
+
+.vaQuestionAiDialog.sapMDialog {
+    overflow: hidden;
+    border-radius: 18px;
+}
+
+.vaQuestionAiDialog .sapMDialogScrollCont {
+    padding: 0;
+}
+
+.vaQuestionAiDialog .sapMDialogTitleGroup {
+    padding: 4px 8px;
+    background: #fff;
+}
+
+.vaQuestionAiContent.sapMFlexBox {
+    box-sizing: border-box;
+    align-items: stretch;
+    gap: 16px;
+    width: 100%;
+    padding: 24px;
+    background: #f4f7fb;
+}
+
+.vaQuestionAiPolicyCard.sapMFlexBox {
+    box-sizing: border-box;
+    gap: 16px;
+    width: 100%;
+    padding: 18px 20px;
+    border: 1px solid #dbe5f1;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #fff, #f8fbff);
+    box-shadow: 0 3px 12px rgba(15, 41, 74, 0.05);
+}
+
+.vaQuestionAiPolicyIcon.sapMFlexBox {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #eaf2ff;
+    color: #2563eb;
+}
+
+.vaQuestionAiPolicyDetails.sapMFlexBox {
+    flex: 1 1 auto;
+    gap: 4px;
+    min-width: 0;
+}
+
+.vaQuestionAiEyebrow.sapMText {
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+}
+
+.vaQuestionAiPolicyTitle.sapMTitle {
+    margin: 0;
+    color: #0f294a;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.vaQuestionAiPolicyExcerpt.sapMText {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.vaQuestionAiSourceHint.sapMText,
+.vaQuestionAiFieldHint.sapMText {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.vaQuestionAiSettings.sapMFlexBox {
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.vaQuestionAiCountField.sapMFlexBox {
+    flex: 0 1 220px;
+    min-width: 180px;
+}
+
+.vaQuestionAiDifficultyField.sapMFlexBox {
+    flex: 0 1 240px;
+    min-width: 190px;
+}
+
+.vaQuestionAiPromptField.sapMFlexBox {
+    box-sizing: border-box;
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+}
+
+.vaQuestionAiPromptField .sapMTextArea,
+.vaQuestionAiPromptPanel .sapMTextArea {
+    width: 100%;
+}
+
+.vaQuestionAiPromptField .sapMInputBaseContentWrapper {
+    border-radius: 10px;
+    background: #fff;
+}
+
+.vaQuestionAiPromptField .sapMTextAreaInner {
+    min-height: 96px;
+    padding: 12px 14px;
+    line-height: 1.5;
+}
+
+.vaQuestionAiGenerateToolbar.sapMFlexBox {
+    gap: 14px;
+    margin: 0;
+    padding: 12px 0 2px;
+}
+
+.vaQuestionAiGroundingNote.sapMText {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.vaQuestionAiGenerateButton.sapMBtn .sapMBtnInner,
+.vaQuestionAiSaveButton.sapMBtn .sapMBtnInner {
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.vaQuestionAiStatus.sapMMsgStrip {
+    margin: 0;
+}
+
+.vaQuestionAiPromptPanel.sapMPanel {
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.vaQuestionAiPromptPanel .sapMPanelHdr {
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.vaQuestionAiPromptPanel .sapMPanelContent {
+    padding: 12px 16px 16px;
+}
+
+.vaQuestionAiPromptPanel .sapMTextAreaInner {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+}
+
+.vaQuestionAiPreviewCard.sapMFlexBox {
+    gap: 14px;
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.vaQuestionAiPreviewHeading.sapMFlexBox {
+    gap: 14px;
+    margin: 0;
+}
+
+.vaQuestionAiPreviewHeading .vaAdminSectionTitle.sapMTitle {
+    margin: 0;
+    color: #0f294a;
+}
+
+.vaQuestionAiTableScroll.sapMFlexBox {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.vaQuestionAiPreviewTable.sapMList {
+    min-width: 920px;
+}
+
+.vaQuestionAiPreviewTable .sapMListTblHeaderCell {
+    background: #f8fafc;
+}
+
+.vaQuestionAiPreviewTable .sapMListTblCell {
+    padding-top: 11px;
+    padding-bottom: 11px;
+    vertical-align: top;
+}
+
+.vaQuestionAiOptionsPreview.sapMText {
+    color: #475569;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+    .vaQuestionAiContent.sapMFlexBox {
+        gap: 13px;
+        padding: 16px;
+    }
+
+    .vaQuestionAiPolicyCard.sapMFlexBox {
+        align-items: flex-start;
+        padding: 15px;
+    }
+
+    .vaQuestionAiSettings.sapMFlexBox {
+        flex-direction: column;
+    }
+
+    .vaQuestionAiCountField.sapMFlexBox,
+    .vaQuestionAiDifficultyField.sapMFlexBox {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .vaQuestionAiGenerateToolbar.sapMFlexBox {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .vaQuestionAiGenerateButton.sapMBtn,
+    .vaQuestionAiSaveButton.sapMBtn {
+        width: 100%;
+    }
+
+    .vaQuestionAiPreviewCard.sapMFlexBox {
+        padding: 14px;
+    }
+}
