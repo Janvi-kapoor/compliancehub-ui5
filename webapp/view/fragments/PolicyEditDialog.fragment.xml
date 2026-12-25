@@ -31,19 +31,24 @@
                             required="true"
                             placeholder="Policy title"/>
                     </VBox>
-                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
+                    <VBox
+                        class="vaPolicyFormField vaPolicyFormHalf"
+                        visible="{policyForm>/categoryEditable}">
                         <Label text="Category" required="true" labelFor="policyCategoryInput"/>
-                        <ComboBox
+                        <Select
                             id="policyCategoryInput"
                             selectedKey="{policyForm>/Category}"
-                            value="{policyForm>/Category}"
-                            editable="{policyForm>/categoryEditable}"
-                            maxLength="20"
-                            required="true"
-                            placeholder="Select or enter a category"
                             items="{policyForm>/categories}">
                             <core:Item key="{policyForm>key}" text="{policyForm>text}"/>
-                        </ComboBox>
+                        </Select>
+                    </VBox>
+                    <VBox
+                        class="vaPolicyFormField vaPolicyFormHalf"
+                        visible="{= !${policyForm>/categoryEditable} }">
+                        <Label text="Category"/>
+                        <Text
+                            text="{= 'Category: ' + ${policyForm>/Category} + ' (Auto-assigned)' }"
+                            class="vaPolicyCategoryBadge"/>
                     </VBox>
                     <VBox class="vaPolicyFormField vaPolicyFormHalf">
                         <Label text="Risk Level" required="true" labelFor="policyRiskLevelInput"/>

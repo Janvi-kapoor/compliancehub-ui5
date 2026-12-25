@@ -303,7 +303,7 @@ sap.ui.define([
             oAdmin.setProperty("/isDemo", bIsDemo);
             oAdmin.setProperty("/dashboardSubtitle", bIsDemo
                 ? "Local demo preview · no backend data loaded"
-                : "Live results from vendor assessments · updated " + oAdmin.getProperty("/updatedAt"));
+                : "Live results from vendor assessments");
             oAdmin.setProperty("/subtitle", sCategory
                 ? "Admin Compliance Hub · " + sCategory
                 : "Admin Compliance Hub");
@@ -439,8 +439,7 @@ sap.ui.define([
                 this._applyEvaluationDateFilter();
                 const sUpdatedAt = formatUpdatedAt(new Date());
                 oAdmin.setProperty("/updatedAt", sUpdatedAt);
-                oAdmin.setProperty("/dashboardSubtitle",
-                    "Live results from vendor assessments · updated " + sUpdatedAt);
+                oAdmin.setProperty("/dashboardSubtitle", "Live results from vendor assessments");
             } catch (oError) {
                 if (iRequestId !== this._requestId) {
                     return;
