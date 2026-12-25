@@ -405,7 +405,9 @@ sap.ui.define([
                 submittedAt: formatDateTime(oSummary.submittedAt),
                 referenceId: "REF-" + String(sEvaluationId || "").slice(-8).toUpperCase(),
                 scoreRingSvg: createScoreRing(iPercentage, iScore, iTotal, bPassed),
-                scoreSourceNote: "Score calculated in the portal by matching your selected answers. SAP did not save an evaluation record; this report is available for this session only.",
+                scoreSourceNote: this.getOwnerComponent().getModel("app")
+                    .getProperty("/assessmentPersistenceError") ||
+                    "Score calculated in the portal and saved in this browser only. SAP does not persist this client-computed evaluation; backend Evaluation persistence is required to share it across users or devices.",
                 resultMessage: bPassed
                     ? "Congratulations! You have met the " + nPassScore + "% pass mark."
                     : iAttempt >= 3

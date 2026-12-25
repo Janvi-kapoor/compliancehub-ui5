@@ -54,10 +54,11 @@
                             <HBox alignItems="Center" class="vaVendorHistoryRow">
                                 <VBox class="vaVendorHistoryPolicy">
                                     <Text text="{app>policyTitle}" class="vaVendorHistoryTitle"/>
-                                    <Text text="Policy {app>policyId} · Attempt {app>attemptNo} of 3 · {app>referenceId}"
+                                    <Text text="Submitted · Policy {app>policyId} · Attempt {app>attemptNo} of 3 · {app>referenceId}"
                                         class="vaVendorHistoryMeta"/>
                                 </VBox>
                                 <Text text="{app>scoreText}" class="vaVendorHistoryScore"/>
+                                <Text text="{app>percentageText}" class="vaVendorHistoryScore"/>
                                 <Text text="{app>submittedAt}" class="vaVendorHistoryDate"/>
                                 <Text text="{app>resultStatus}" class="vaVendorHistoryStatus"
                                     wrapping="false">

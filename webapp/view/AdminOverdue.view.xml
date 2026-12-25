@@ -135,5 +135,53 @@
                 </Table>
             </HBox>
         </VBox>
+        <VBox
+            visible="{= ${overdue>/hasAssessmentRows} || ${overdue>/assessmentError} !== '' }"
+            class="vaAdminCard vaOverdueTableCard">
+            <HBox class="vaOverdueTableHeading" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
+                <VBox>
+                    <Title text="Vendor assessment submissions" level="H2" class="vaAdminSectionTitle"/>
+                    <Text text="Submissions saved in this browser · SAP persistence is not configured"
+                        class="vaAdminSectionSubtitle"/>
+                </VBox>
+            </HBox>
+            <MessageStrip
+                text="{overdue>/assessmentError}"
+                type="Error"
+                showIcon="true"
+                visible="{= ${overdue>/assessmentError} !== '' }"
+                class="vaAdminError"/>
+            <HBox class="vaOverdueTableScroll" visible="{overdue>/hasAssessmentRows}">
+                <Table
+                    width="100%"
+                    items="{overdue>/assessmentRows}"
+                    class="vaOverdueTable">
+                    <columns>
+                        <Column width="120px"><Text text="Vendor ID"/></Column>
+                        <Column width="120px"><Text text="Policy ID"/></Column>
+                        <Column width="250px"><Text text="Policy Title"/></Column>
+                        <Column width="90px" hAlign="Center"><Text text="Attempt"/></Column>
+                        <Column width="90px" hAlign="Center"><Text text="Score"/></Column>
+                        <Column width="90px" hAlign="Center"><Text text="Percent"/></Column>
+                        <Column width="100px" hAlign="Center"><Text text="Status"/></Column>
+                        <Column width="180px"><Text text="Submitted"/></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem vAlign="Middle" class="vaOverdueRow">
+                            <cells>
+                                <Text text="{overdue>vendorId}"/>
+                                <Text text="{overdue>policyId}"/>
+                                <Text text="{overdue>policyTitle}" class="vaOverduePolicyTitle"/>
+                                <Text text="{overdue>attemptNo}" textAlign="Center"/>
+                                <Text text="{overdue>scoreText}" textAlign="Center"/>
+                                <Text text="{overdue>percentText}" textAlign="Center"/>
+                                <Text text="{overdue>resultStatus}" textAlign="Center"/>
+                                <Text text="{overdue>submittedAt}"/>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </HBox>
+        </VBox>
     </VBox>
 </mvc:View>

@@ -4,8 +4,9 @@ sap.ui.define([
     "sap/m/MessageBox",
     "sap/m/MessageToast",
     "com/va/zvaadmindash/service/vendorNotifications",
+    "com/va/zvaadmindash/service/assessmentStore",
     "com/va/zvaadmindash/util/AdminCategory"
-], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications, AdminCategory) => {
+], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications, assessmentStore, AdminCategory) => {
     "use strict";
 
     const SVG_ICONS = {
@@ -63,6 +64,41 @@ sap.ui.define([
         const sHour = String(oDate.getHours()).padStart(2, "0");
         const sMinute = String(oDate.getMinutes()).padStart(2, "0");
         return sDay + " " + sMonth + ", " + sHour + ":" + sMinute;
+    }
+
+    function toLocalHistoryRow(oSummary) {
+        return {
+            evalUuid: oSummary.evalId,
+            referenceId: "REF-" + String(oSummary.evalId || "").slice(-8).toUpperCase(),
+            policyId: oSummary.policyId,
+            policyTitle: toSentenceCase(oSummary.policyTitle || oSummary.policyId),
+            attemptNo: oSummary.attemptNo,
+            scoreText: oSummary.correctCount + "/" + oSummary.totalQuestions,
+            percentageText: String(oSummary.scorePercentage) + "%",
+            resultStatus: oSummary.resultStatus,
+            submissionStatus: oSummary.submissionStatus,
+            submittedAt: formatTableDate(oSummary.submittedAt),
+            submittedAtValue: oSummary.submittedAt
+        };
+    }
+
+    function toBackendHistoryRow(oEvaluation, mPolicyTitles) {
+        const sEvalId = String(oEvaluation.EvalId || "");
+        const sPolicyId = String(oEvaluation.PolicyId || "");
+        return {
+            evalUuid: sEvalId,
+            referenceId: "REF-" + sEvalId.slice(-8).toUpperCase(),
+            policyId: sPolicyId,
+            policyTitle: mPolicyTitles.get(sPolicyId) || sPolicyId,
+            attemptNo: Number(oEvaluation.AttemptNo),
+            scoreText: Number(oEvaluation.CorrectAnswers) + "/" +
+                Number(oEvaluation.TotalQuestions),
+            percentageText: String(Number(oEvaluation.ScorePct)) + "%",
+            resultStatus: String(oEvaluation.ResultStatus || "").toUpperCase(),
+            submissionStatus: "Submitted",
+            submittedAt: formatTableDate(oEvaluation.SubmittedAt),
+            submittedAtValue: oEvaluation.SubmittedAt
+        };
     }
 
     function loginRequestError(oError) {
@@ -134,6 +170,8 @@ sap.ui.define([
                 hasVendorHistory: false,
                 vendorHistoryLoading: false,
                 vendorHistoryError: "",
+                assessmentRecords: [],
+                assessmentPersistenceError: "",
                 notifications: [],
                 hasNotifications: false,
                 unreadNotificationCount: 0,
@@ -162,6 +200,14 @@ sap.ui.define([
                     arrowRight: SVG_ICONS.arrowRight
                 }
             });
+            try {
+                oAppModel.setProperty("/assessmentRecords", assessmentStore.readAll());
+            } catch (oError) {
+                // eslint-disable-next-line no-console
+                console.error("Could not load locally saved assessments:", oError);
+                oAppModel.setProperty("/assessmentRecords", []);
+                oAppModel.setProperty("/assessmentPersistenceError", oError.message);
+            }
             oOwner.setModel(oAppModel, "app");
             oAppModel.setProperty("/demoMode", isLocalDemoEnabled());
             this.getView().setModel(oOwner.getModel("sessionModel"), "sessionModel");
@@ -674,9 +720,24 @@ sap.ui.define([
 
             (this._historyBindings || []).forEach((oBinding) => oBinding.destroy());
             this._historyBindings = [];
-            oApp.setProperty("/vendorHistory", []);
-            oApp.setProperty("/hasVendorHistory", false);
+            let aLocalHistory = [];
             oApp.setProperty("/vendorHistoryError", "");
+            try {
+                const aStoredRecords = assessmentStore.readAll();
+                oApp.setProperty("/assessmentRecords", aStoredRecords);
+                aLocalHistory = aStoredRecords
+                    .filter((oSummary) => oSummary.vendorId === sVendorId)
+                    .map(toLocalHistoryRow);
+                oApp.setProperty("/assessmentPersistenceError", "");
+            } catch (oError) {
+                // eslint-disable-next-line no-console
+                console.error("Could not load locally saved assessments:", oError);
+                oApp.setProperty("/assessmentPersistenceError", oError.message);
+                oApp.setProperty("/vendorHistoryError", "Local assessment history is unavailable: " +
+                    oError.message);
+            }
+            oApp.setProperty("/vendorHistory", aLocalHistory);
+            oApp.setProperty("/hasVendorHistory", aLocalHistory.length > 0);
             oApp.setProperty("/vendorHistoryLoading", true);
 
             if (!oModel || !sVendorId) {
@@ -724,23 +785,20 @@ sap.ui.define([
                             toSentenceCase(oPolicy.Title)
                         ];
                     }));
-                    const aHistory = aEvaluationContexts.map((oContext) => {
-                        const oEvaluation = oContext.getObject();
-                        const sEvalUuid = String(oEvaluation.EvalId || "");
-                        const sPolicyId = String(oEvaluation.PolicyId || "");
-                        return {
-                            evalUuid: sEvalUuid,
-                            referenceId: "REF-" + sEvalUuid.slice(-8).toUpperCase(),
-                            policyId: sPolicyId,
-                            policyTitle: mPolicyTitles.get(sPolicyId) || sPolicyId,
-                            attemptNo: Number(oEvaluation.AttemptNo),
-                            scoreText: Number(oEvaluation.CorrectAnswers) + "/" +
-                                Number(oEvaluation.TotalQuestions),
-                            percentageText: String(Number(oEvaluation.ScorePct)) + "%",
-                            resultStatus: String(oEvaluation.ResultStatus || "").toUpperCase(),
-                            submittedAt: formatTableDate(oEvaluation.SubmittedAt)
-                        };
-                    }).filter((oEvaluation) => oEvaluation.evalUuid);
+                    const aBackendHistory = aEvaluationContexts
+                        .map((oContext) => toBackendHistoryRow(oContext.getObject(), mPolicyTitles))
+                        .filter((oEvaluation) => oEvaluation.evalUuid);
+                    const mHistoryById = new Map(
+                        aLocalHistory.map((oHistory) => [oHistory.evalUuid, oHistory])
+                    );
+                    aBackendHistory.forEach((oHistory) => {
+                        mHistoryById.set(oHistory.evalUuid, oHistory);
+                    });
+                    const aHistory = Array.from(mHistoryById.values())
+                        .sort((oFirst, oSecond) =>
+                            new Date(oSecond.submittedAtValue).getTime() -
+                            new Date(oFirst.submittedAtValue).getTime()
+                        );
 
                     oApp.setProperty("/vendorHistory", aHistory);
                     oApp.setProperty("/hasVendorHistory", aHistory.length > 0);
@@ -778,6 +836,17 @@ sap.ui.define([
             const sEvalUuid = oContext && oContext.getProperty("evalUuid");
             if (!sEvalUuid) {
                 MessageToast.show("The saved assessment result could not be opened.");
+                return;
+            }
+            try {
+                const oSummary = assessmentStore.findById(sEvalUuid);
+                if (oSummary) {
+                    this.getView().getModel("app").setProperty("/lastAssessmentSummary", oSummary);
+                }
+            } catch (oError) {
+                // eslint-disable-next-line no-console
+                console.error("Could not reload the saved assessment:", oError);
+                MessageToast.show("The saved assessment could not be read from this browser.");
                 return;
             }
             this._router.navTo("RouteResult", { evalId: sEvalUuid });

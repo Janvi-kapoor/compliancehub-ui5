@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageToast",
-    "com/va/zvaadmindash/util/AdminCategory"
-], (Controller, JSONModel, MessageToast, AdminCategory) => {
+    "com/va/zvaadmindash/util/AdminCategory",
+    "com/va/zvaadmindash/service/assessmentStore"
+], (Controller, JSONModel, MessageToast, AdminCategory, assessmentStore) => {
     "use strict";
 
     const PAGE_SIZE = 250;
@@ -28,6 +29,20 @@ sap.ui.define([
             }
             iStart += aPage.length;
         }
+    }
+
+    function formatTableDate(sValue) {
+        const oDate = new Date(sValue);
+        if (Number.isNaN(oDate.getTime())) {
+            return "Not available";
+        }
+        return new Intl.DateTimeFormat("en", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        }).format(oDate);
     }
 
     function errorMessage(oError) {
@@ -64,6 +79,9 @@ sap.ui.define([
                 adminCategoryLabel: sAdminCategory || "ALL",
                 rows: [],
                 visibleRows: [],
+                assessmentRows: [],
+                hasAssessmentRows: false,
+                assessmentError: "",
                 hasRows: false,
                 hasVisibleRows: false,
                 policiesWithOverdue: 0,
@@ -100,13 +118,47 @@ sap.ui.define([
                 "/adminCategoryLabel",
                 this._isSuperAdmin ? "ALL" : this._adminCategory
             );
+            this._loadLocalAssessments();
             if (!this._loaded && !this._loading) {
                 this._loadOverdue();
             }
         },
 
         onRefresh() {
+            this._loadLocalAssessments();
             this._loadOverdue();
+        },
+
+        _loadLocalAssessments() {
+            const oOverdue = this.getView().getModel("overdue");
+            try {
+                const aRecords = assessmentStore.readAll();
+                const aRows = aRecords
+                    .filter((oRecord) => AdminCategory.matches(
+                        oRecord.category,
+                        this._isSuperAdmin ? "ALL" : this._adminCategory
+                    ))
+                    .map((oRecord) => ({
+                        evalId: oRecord.evalId,
+                        vendorId: oRecord.vendorId,
+                        policyId: oRecord.policyId,
+                        policyTitle: oRecord.policyTitle,
+                        attemptNo: oRecord.attemptNo,
+                        scoreText: oRecord.correctCount + "/" + oRecord.totalQuestions,
+                        percentText: Number(oRecord.scorePercentage).toFixed(1) + "%",
+                        resultStatus: oRecord.resultStatus,
+                        submittedAt: formatTableDate(oRecord.submittedAt)
+                    }));
+                oOverdue.setProperty("/assessmentRows", aRows);
+                oOverdue.setProperty("/hasAssessmentRows", aRows.length > 0);
+                oOverdue.setProperty("/assessmentError", "");
+            } catch (oError) {
+                // eslint-disable-next-line no-console
+                console.error("Could not load locally saved assessments:", oError);
+                oOverdue.setProperty("/assessmentRows", []);
+                oOverdue.setProperty("/hasAssessmentRows", false);
+                oOverdue.setProperty("/assessmentError", oError.message);
+            }
         },
 
         onFilterChange() {

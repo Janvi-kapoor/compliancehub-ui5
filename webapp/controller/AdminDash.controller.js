@@ -3,8 +3,9 @@ sap.ui.define([
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
-    "com/va/zvaadmindash/util/AdminCategory"
-], (Controller, JSONModel, MessageBox, MessageToast, AdminCategory) => {
+    "com/va/zvaadmindash/util/AdminCategory",
+    "com/va/zvaadmindash/service/assessmentStore"
+], (Controller, JSONModel, MessageBox, MessageToast, AdminCategory, assessmentStore) => {
     "use strict";
 
     const PAGE_SIZE = 250;
@@ -75,6 +76,44 @@ sap.ui.define([
 
     function createReferenceId(sEvalId) {
         return sEvalId ? "REF-" + String(sEvalId).slice(-8).toUpperCase() : "";
+    }
+
+    function toStoredDashboardRow(oSummary) {
+        return {
+            EvalId: oSummary.evalId,
+            vendorId: oSummary.vendorId,
+            policyId: oSummary.policyId,
+            policyTitle: oSummary.policyTitle || oSummary.policyId,
+            attemptNo: oSummary.attemptNo,
+            scoreText: oSummary.correctCount + "/" + oSummary.totalQuestions,
+            percentText: Number(oSummary.scorePercentage).toFixed(1) + "%",
+            resultStatus: oSummary.resultStatus,
+            isPassed: oSummary.resultStatus === "PASS",
+            isFailed: oSummary.resultStatus === "FAIL",
+            submittedAt: formatSubmittedAt(oSummary.submittedAt),
+            submittedAtDate: new Date(oSummary.submittedAt),
+            referenceId: createReferenceId(oSummary.evalId),
+            submissionStatus: oSummary.submissionStatus,
+            category: oSummary.category || ""
+        };
+    }
+
+    function localDashboardData(aRecords, sCategory) {
+        const aRelevantRecords = aRecords.filter((oRecord) =>
+            AdminCategory.matches(oRecord.category, sCategory)
+        );
+        const mPolicies = new Map();
+        aRelevantRecords.forEach((oRecord) => {
+            mPolicies.set(oRecord.policyId, {
+                PolicyId: oRecord.policyId,
+                Title: oRecord.policyTitle || oRecord.policyId,
+                Category: oRecord.category
+            });
+        });
+        return {
+            rows: aRelevantRecords.map(toStoredDashboardRow),
+            policies: Array.from(mPolicies.values())
+        };
     }
 
     function isLocalAdminPreview(oSession) {
@@ -352,23 +391,45 @@ sap.ui.define([
             oAdmin.setProperty("/error", "");
 
             const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sCategoryKey = AdminCategory.normalize(sCategory);
+            const bIsSuperAdmin = sCategoryKey === "ALL";
+            let aLocalRecords = [];
+            let sLocalStoreError = "";
+            try {
+                aLocalRecords = assessmentStore.readAll();
+            } catch (oError) {
+                sLocalStoreError = oError.message;
+                // eslint-disable-next-line no-console
+                console.error("Could not load locally saved assessments:", oError);
+            }
             if (oSession && isLocalAdminPreview(oSession)) {
-                this._allEvaluationRows = [];
-                this._dashboardPolicies = [];
+                const oLocalData = localDashboardData(
+                    aLocalRecords,
+                    bIsSuperAdmin ? "ALL" : sCategoryKey
+                );
+                this._allEvaluationRows = oLocalData.rows;
+                this._dashboardPolicies = oLocalData.policies;
                 this._applyEvaluationDateFilter();
                 oAdmin.setProperty("/updatedAt", formatUpdatedAt(new Date()));
-                oAdmin.setProperty("/dashboardSubtitle", "Local demo preview · no backend data loaded");
+                oAdmin.setProperty("/dashboardSubtitle", "Browser-saved assessment history · local preview");
+                oAdmin.setProperty("/error", sLocalStoreError);
                 oAdmin.setProperty("/loading", false);
                 return;
             }
 
             if (!oModel) {
-                oAdmin.setProperty("/error", "The SAP OData service is unavailable.");
+                const oLocalData = localDashboardData(
+                    aLocalRecords,
+                    bIsSuperAdmin ? "ALL" : sCategoryKey
+                );
+                this._allEvaluationRows = oLocalData.rows;
+                this._dashboardPolicies = oLocalData.policies;
+                this._applyEvaluationDateFilter();
+                oAdmin.setProperty("/error", "The SAP OData service is unavailable." +
+                    (aLocalRecords.length ? " Showing assessments saved in this browser." : ""));
                 oAdmin.setProperty("/loading", false);
                 return;
             }
-            const sCategoryKey = AdminCategory.normalize(sCategory);
-            const bIsSuperAdmin = sCategoryKey === "ALL";
             if (!bIsSuperAdmin && !sCategoryKey) {
                 this._allEvaluationRows = [];
                 this._dashboardPolicies = [];
@@ -416,11 +477,20 @@ sap.ui.define([
                     String(oPolicy.PolicyId),
                     oPolicy
                 ]));
+                const oLocalData = localDashboardData(
+                    aLocalRecords,
+                    bIsSuperAdmin ? "ALL" : sCategoryKey
+                );
+                oLocalData.policies.forEach((oPolicy) => {
+                    if (!mPolicies.has(String(oPolicy.PolicyId))) {
+                        mPolicies.set(String(oPolicy.PolicyId), oPolicy);
+                    }
+                });
                 const aEvaluations = aEvaluationContexts
                     .map((oContext) => oContext.getObject())
                     .filter((oEvaluation) => bIsSuperAdmin ||
                         mPolicies.has(String(oEvaluation.PolicyId)));
-                const aRows = aEvaluations.map((oEvaluation) => {
+                const aBackendRows = aEvaluations.map((oEvaluation) => {
                     const sEvalId = String(oEvaluation.EvalId || "");
                     const sPolicyId = String(oEvaluation.PolicyId || "");
                     const oPolicy = mPolicies.get(sPolicyId);
@@ -448,6 +518,9 @@ sap.ui.define([
                         referenceId: createReferenceId(sEvalId)
                     };
                 });
+                const mRows = new Map(oLocalData.rows.map((oRow) => [oRow.EvalId, oRow]));
+                aBackendRows.forEach((oRow) => mRows.set(oRow.EvalId, oRow));
+                const aRows = Array.from(mRows.values());
 
                 if (bIsSuperAdmin) {
                     aRows.forEach((oRow) => {
@@ -465,17 +538,34 @@ sap.ui.define([
                 this._applyEvaluationDateFilter();
                 const sUpdatedAt = formatUpdatedAt(new Date());
                 oAdmin.setProperty("/updatedAt", sUpdatedAt);
-                oAdmin.setProperty("/dashboardSubtitle", "Live results from vendor assessments");
+                oAdmin.setProperty("/dashboardSubtitle",
+                    sLocalStoreError
+                        ? "Live SAP results · local assessment history unavailable"
+                        : "Live SAP results and browser-saved vendor assessments");
+                if (sLocalStoreError) {
+                    oAdmin.setProperty("/error",
+                        "Local assessment history is unavailable: " + sLocalStoreError);
+                }
             } catch (oError) {
                 if (iRequestId !== this._requestId) {
                     return;
                 }
                 const iStatus = oError && (oError.status ||
                     (oError.response && oError.response.statusCode));
+                const oLocalData = localDashboardData(
+                    aLocalRecords,
+                    bIsSuperAdmin ? "ALL" : sCategoryKey
+                );
+                this._allEvaluationRows = oLocalData.rows;
+                this._dashboardPolicies = oLocalData.policies;
+                this._applyEvaluationDateFilter();
                 oAdmin.setProperty("/error",
                     iStatus === 401 || iStatus === 403
                         ? "The SAP backend requires authentication to load the admin dashboard."
-                        : "Dashboard data could not be loaded from SAP. Check the connection and try again.");
+                        : "Dashboard data could not be loaded from SAP. Check the connection and try again." +
+                            (oLocalData.rows.length
+                                ? " Showing assessments saved in this browser."
+                                : ""));
             } finally {
                 if (iRequestId === this._requestId) {
                     oAdmin.setProperty("/loading", false);

@@ -3,8 +3,9 @@ sap.ui.define([
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
-    "com/va/zvaadmindash/service/vendorNotifications"
-], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications) => {
+    "com/va/zvaadmindash/service/vendorNotifications",
+    "com/va/zvaadmindash/service/assessmentStore"
+], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications, assessmentStore) => {
     "use strict";
 
     const ASSESSMENT_DURATION_SECONDS = 10 * 60;
@@ -75,6 +76,7 @@ sap.ui.define([
                 passScore: null,
                 attemptNo: 1,
                 policyTitle: "",
+                policyCategory: "",
                 policyPillText: "",
                 questionCount: 0,
                 questions: [],
@@ -177,6 +179,7 @@ sap.ui.define([
                 passScore: null,
                 attemptNo: 1,
                 policyTitle: "",
+                policyCategory: "",
                 policyPillText: "Policy ID: " + sPolicyId,
                 questionCount: 0,
                 questions: [],
@@ -229,10 +232,29 @@ sap.ui.define([
                     return;
                 }
                 const aEvaluations = aEvaluationContexts.map((oContext) => oContext.getObject());
+                let aLocalEvaluations = [];
+                try {
+                    aLocalEvaluations = assessmentStore.readAll().filter((oEvaluation) =>
+                        oEvaluation.vendorId === sVendorKey.replace(/''/g, "'") &&
+                        oEvaluation.policyId === sPolicyKey.replace(/''/g, "'")
+                    );
+                } catch (oStorageError) {
+                    // eslint-disable-next-line no-console
+                    console.error("Could not read local assessment attempts:", oStorageError);
+                    this.getOwnerComponent().getModel("app").setProperty(
+                        "/assessmentPersistenceError",
+                        oStorageError.message
+                    );
+                }
                 const bAlreadyPassed = aEvaluations.some((oEvaluation) =>
                     String(oEvaluation.ResultStatus || "").toUpperCase() === "PASS"
+                ) || aLocalEvaluations.some((oEvaluation) => oEvaluation.resultStatus === "PASS");
+                const iAttemptsUsed = Math.max(
+                    0,
+                    ...aEvaluations.map((oEvaluation) => Number(oEvaluation.AttemptNo) || 0),
+                    ...aLocalEvaluations.map((oEvaluation) => oEvaluation.attemptNo)
                 );
-                if (bAlreadyPassed || aEvaluations.length >= 3) {
+                if (bAlreadyPassed || iAttemptsUsed >= 3) {
                     oQuiz.setProperty(
                         "/blockedMessage",
                         bAlreadyPassed
@@ -242,13 +264,13 @@ sap.ui.define([
                     oQuiz.setProperty("/blocked", true);
                     return;
                 }
-                oQuiz.setProperty("/attemptNo", aEvaluations.length + 1);
+                oQuiz.setProperty("/attemptNo", iAttemptsUsed + 1);
 
                 const oPolicyBinding = oModel.bindContext(
                     "/Policy('" + sPolicyKey + "')",
                     undefined,
                     {
-                        $select: "PolicyId,Title,PassScore",
+                        $select: "PolicyId,Title,PassScore,Category",
                         $$groupId: "$direct"
                     }
                 );
@@ -306,6 +328,7 @@ sap.ui.define([
                 const aRandomized = aAvailableQuestions.slice(0, QUESTION_COUNT);
 
                 oQuiz.setProperty("/policyTitle", oPolicy.Title || "");
+                oQuiz.setProperty("/policyCategory", oPolicy.Category || "");
                 oQuiz.setProperty("/passScore", Number(oPolicy.PassScore));
                 oQuiz.setProperty("/questionCount", aRandomized.length);
                 oQuiz.setProperty(
@@ -540,16 +563,34 @@ sap.ui.define([
                     vendorId: sVendorId,
                     policyId: sPolicyId,
                     policyTitle: oQuiz.getProperty("/policyTitle") || "",
+                    category: oQuiz.getProperty("/policyCategory") || "",
                     attemptNo: iAttemptNo,
                     attemptedCount: iAttemptedCount,
                     totalQuestions: iTotalQuestions,
                     correctCount: iCorrectCount,
                     scorePercentage: nScorePercentage,
                     passScore: nPassScore,
+                    resultStatus: nScorePercentage >= nPassScore ? "PASS" : "FAIL",
+                    submissionStatus: "Submitted",
                     submittedAt: new Date().toISOString(),
                     clientScored: true
                 };
                 oAppModel.setProperty("/lastAssessmentSummary", oSummary);
+                oAppModel.setProperty("/assessmentPersistenceError", "");
+                try {
+                    oAppModel.setProperty(
+                        "/assessmentRecords",
+                        assessmentStore.save(oSummary)
+                    );
+                } catch (oStorageError) {
+                    // eslint-disable-next-line no-console
+                    console.error("Could not save assessment locally:", oStorageError);
+                    oAppModel.setProperty(
+                        "/assessmentPersistenceError",
+                        "This result could not be saved in this browser. Keep this page open to view it."
+                    );
+                    MessageToast.show("Result calculated, but local assessment storage is unavailable.");
+                }
                 this._clearTimer();
                 this._allowExit = true;
                 this._removeNavigationGuards();
