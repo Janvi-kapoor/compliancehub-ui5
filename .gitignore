@@ -2,6 +2,9 @@ node_modules/
 dist/
 .scp/
 .env
+.env.*
+!.env.example
+webapp/service/aiConfig.local.js
 Makefile*.mta
 mta_archives
 mta-*

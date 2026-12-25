@@ -1,7 +1,12 @@
 sap.ui.define([], () => {
     "use strict";
 
-    const GEMINI_API_KEY = ""; // Configure locally; never commit a real key.
+    const sConfiguredApiKey = String(
+        typeof window !== "undefined" && window.GEMINI_API_KEY || ""
+    ).trim();
+    const GEMINI_API_KEY = sConfiguredApiKey === "YOUR_GEMINI_API_KEY_HERE"
+        ? ""
+        : sConfiguredApiKey;
     const GEMINI_ENDPOINT =
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
     const QUESTION_FIELDS = [
@@ -203,7 +208,7 @@ sap.ui.define([], () => {
                 configured: false,
                 prompt: sPrompt,
                 questions: [],
-                message: "Gemini API key is not configured. Add it locally in webapp/service/aiQuestionService.js; do not commit the key."
+                message: "Gemini API key is not configured. Copy webapp/service/aiConfig.example.js to webapp/service/aiConfig.local.js and add your key there. Keep the local file out of Git."
             };
         }
 
