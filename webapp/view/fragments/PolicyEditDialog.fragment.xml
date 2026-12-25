@@ -32,20 +32,6 @@
                             placeholder="Policy title"/>
                     </VBox>
                     <VBox class="vaPolicyFormField vaPolicyFormHalf">
-                        <Label text="Category" required="true" labelFor="policyCategoryInput"/>
-                        <ComboBox
-                            id="policyCategoryInput"
-                            selectedKey="{policyForm>/Category}"
-                            value="{policyForm>/Category}"
-                            editable="{policyForm>/categoryEditable}"
-                            maxLength="20"
-                            required="true"
-                            placeholder="Select or enter a category"
-                            items="{policyForm>/categories}">
-                            <core:Item key="{policyForm>key}" text="{policyForm>text}"/>
-                        </ComboBox>
-                    </VBox>
-                    <VBox class="vaPolicyFormField vaPolicyFormHalf">
                         <Label text="Risk Level" required="true" labelFor="policyRiskLevelInput"/>
                         <Select
                             id="policyRiskLevelInput"

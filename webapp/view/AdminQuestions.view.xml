@@ -7,10 +7,10 @@
         <VBox class="vaAdminCard vaQuestionSelectorCard">
             <HBox
                 class="vaQuestionSelectorRow"
-                alignItems="End"
+                alignItems="Center"
                 justifyContent="SpaceBetween"
                 wrap="Wrap">
-                <HBox class="vaQuestionSelectorFields" alignItems="End" wrap="Wrap">
+                <HBox class="vaQuestionSelectorFields" alignItems="Center" wrap="Wrap">
                     <VBox class="vaQuestionPolicyField">
                         <Label text="Policy"/>
                         <Select
@@ -23,6 +23,13 @@
                                 text="{questions>displayText}"/>
                         </Select>
                     </VBox>
+                    <SearchField
+                        id="questionSearch"
+                        width="240px"
+                        placeholder="Search questions..."
+                        liveChange=".onQuestionSearch"
+                        search=".onQuestionSearch"
+                        class="vaQuestionSearch"/>
                     <VBox class="vaQuestionStatusField">
                         <Label text="Status"/>
                         <Select
@@ -38,7 +45,7 @@
                         </Select>
                     </VBox>
                 </HBox>
-                <HBox class="vaQuestionToolbarActions" justifyContent="End" wrap="Wrap">
+                <HBox class="vaQuestionToolbarActions" alignItems="Center" justifyContent="End" wrap="Wrap">
                     <Button
                         text="Generate with AI"
                         icon="sap-icon://lightbulb"
@@ -65,7 +72,7 @@
             <HBox class="vaQuestionSummaryRow" justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap">
                 <HBox class="vaQuestionSummaryPills" wrap="Wrap">
                     <HBox class="vaQuestionSummaryPill">
-                        <Text text="Total"/>
+                        <Text text="All Questions"/>
                         <Text text="{questions>/counts/total}" class="vaQuestionSummaryValue"/>
                     </HBox>
                     <HBox class="vaQuestionSummaryPill vaQuestionDraftSummary">

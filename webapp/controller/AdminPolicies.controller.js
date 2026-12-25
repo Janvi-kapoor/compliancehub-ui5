@@ -99,11 +99,6 @@ sap.ui.define([
             const aCategories = [{ key: "ALL", text: "All categories" }].concat(
                 aCategoryKeys.map((sCategory) => ({ key: sCategory, text: sCategory }))
             );
-            const aFormCategories = aCategoryKeys.map((sCategory) => ({
-                key: sCategory,
-                text: sCategory
-            }));
-
             this.getView().setModel(new JSONModel({
                 rows: [],
                 visibleRows: [],
@@ -125,16 +120,16 @@ sap.ui.define([
                 PolicyId: "",
                 Title: "",
                 Description: "",
+                adminCategory: sAdminCategory,
                 Category: sAdminCategory,
                 RiskLevel: "HIGH",
                 TargetType: "ALL",
                 PassScore: 70,
-                VersionNo: "v1.0",
-                categoryEditable: !sAdminCategory,
-                categories: aFormCategories
+                VersionNo: "v1.0"
             }), "policyForm");
             this._contexts = new Map();
             this._loaded = false;
+            this._loadedCategory = "";
             this._loading = false;
         },
 
@@ -149,7 +144,71 @@ sap.ui.define([
             }
         },
 
-        onEnter() {
+        async _resolveAdminCategory() {
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            let sCategory = String(oSession && oSession.getProperty("/category") || "").trim();
+            if (sCategory && sCategory.toUpperCase() !== "ALL") {
+                return sCategory;
+            }
+
+            const sAdminId = String(oSession && oSession.getProperty("/adminId") || "").trim();
+            if (!sAdminId) {
+                throw new Error("The logged-in Admin ID is unavailable.");
+            }
+            const oModel = this.getOwnerComponent().getModel();
+            if (!oModel) {
+                throw new Error("The SAP OData service is unavailable.");
+            }
+
+            const sEscapedAdminId = sAdminId.replace(/'/g, "''");
+            const oAdminBinding = oModel.bindContext(
+                "/Admin('" + sEscapedAdminId + "')",
+                undefined,
+                { $select: "AdminId,Category,IsActive" }
+            );
+            try {
+                const oAdmin = await oAdminBinding.requestObject();
+                if (!oAdmin || oAdmin.IsActive !== "X") {
+                    throw new Error("The active Admin record could not be loaded.");
+                }
+                sCategory = String(oAdmin.Category || "").trim();
+                if (!sCategory) {
+                    throw new Error("The Admin record has no assigned Category.");
+                }
+                oSession.setProperty("/category", sCategory);
+                return sCategory;
+            } finally {
+                oAdminBinding.destroy();
+            }
+        },
+
+        async onEnter() {
+            let sAdminCategory;
+            try {
+                sAdminCategory = await this._resolveAdminCategory();
+            } catch (oError) {
+                const oPolicies = this.getView().getModel("policies");
+                oPolicies.setProperty("/rows", []);
+                oPolicies.setProperty("/visibleRows", []);
+                oPolicies.setProperty("/adminCategory", "");
+                oPolicies.setProperty("/categoryFilter", "ALL");
+                this._loaded = false;
+                oPolicies.setProperty(
+                    "/error",
+                    "Could not load the logged-in Admin's Category. " + errorMessage(oError)
+                );
+                return;
+            }
+
+            const oPolicies = this.getView().getModel("policies");
+            oPolicies.setProperty("/adminCategory", sAdminCategory);
+            oPolicies.setProperty("/categoryFilter", sAdminCategory);
+            oPolicies.setProperty("/error", "");
+            if (this._loadedCategory !== sAdminCategory) {
+                this._loaded = false;
+                oPolicies.setProperty("/rows", []);
+                oPolicies.setProperty("/visibleRows", []);
+            }
             if (!this._loaded && !this._loading) {
                 this._loadPolicies();
             }
@@ -173,10 +232,19 @@ sap.ui.define([
 
             if (isLocalAdminPreview(oSession)) {
                 this._loaded = true;
+                this._loadedCategory = String(oSession.getProperty("/category") || "").trim();
                 oPolicies.setProperty("/rows", []);
                 oPolicies.setProperty("/error", "");
                 oPolicies.setProperty("/loading", false);
                 this._applyFilters();
+                return;
+            }
+
+            const sAdminCategory = String(oPolicies.getProperty("/adminCategory") || "").trim();
+            if (!sAdminCategory || sAdminCategory.toUpperCase() === "ALL") {
+                oPolicies.setProperty("/rows", []);
+                oPolicies.setProperty("/visibleRows", []);
+                oPolicies.setProperty("/error", "The logged-in Admin has no assigned Category.");
                 return;
             }
 
@@ -213,6 +281,7 @@ sap.ui.define([
                 });
                 oPolicies.setProperty("/rows", aRows);
                 this._loaded = true;
+                this._loadedCategory = String(oSession && oSession.getProperty("/category") || "").trim();
                 bLoadSucceeded = true;
                 this._applyFilters();
             } catch (oError) {
@@ -259,41 +328,54 @@ sap.ui.define([
         },
 
         async onNewPolicy() {
-            const oSession = this.getOwnerComponent().getModel("sessionModel");
-            const sSessionCategory = String(oSession && oSession.getProperty("/category") || "").trim();
-            const sCategory = sSessionCategory.toUpperCase() === "ALL" ? "" : sSessionCategory;
+            let sCategory;
+            try {
+                sCategory = await this._resolveAdminCategory();
+            } catch (oError) {
+                MessageBox.error("Could not load the logged-in Admin's Category. " + errorMessage(oError));
+                return;
+            }
+            this.getView().getModel("policies").setProperty("/adminCategory", sCategory);
+            this.getView().getModel("policies").setProperty("/categoryFilter", sCategory);
             this.getView().getModel("policyForm").setData({
                 isEdit: false,
                 dialogTitle: "Create Policy",
                 PolicyId: "",
                 Title: "",
                 Description: "",
+                adminCategory: sCategory,
                 Category: sCategory,
                 RiskLevel: "HIGH",
                 TargetType: "ALL",
                 PassScore: 70,
-                VersionNo: "v1.0",
-                categoryEditable: !sCategory,
-                categories: this.getView().getModel("policyForm").getProperty("/categories")
+                VersionNo: "v1.0"
             });
             await this._openDialog();
         },
 
         async onEditPolicy(oEvent) {
             const oRow = oEvent.getSource().getBindingContext("policies").getObject();
+            let sCategory;
+            try {
+                sCategory = await this._resolveAdminCategory();
+            } catch (oError) {
+                MessageBox.error("Could not load the logged-in Admin's Category. " + errorMessage(oError));
+                return;
+            }
+            this.getView().getModel("policies").setProperty("/adminCategory", sCategory);
+            this.getView().getModel("policies").setProperty("/categoryFilter", sCategory);
             this.getView().getModel("policyForm").setData({
                 isEdit: true,
                 dialogTitle: "Edit Policy",
                 PolicyId: oRow.PolicyId,
                 Title: oRow.Title,
                 Description: oRow.Description,
-                Category: this.getView().getModel("policies").getProperty("/adminCategory") || oRow.Category,
+                adminCategory: sCategory,
+                Category: sCategory,
                 RiskLevel: oRow.RiskLevel,
                 TargetType: oRow.TargetType,
                 PassScore: oRow.PassScore,
-                VersionNo: oRow.VersionNo,
-                categoryEditable: !this.getView().getModel("policies").getProperty("/categoryLocked"),
-                categories: this.getView().getModel("policyForm").getProperty("/categories")
+                VersionNo: oRow.VersionNo
             });
             await this._openDialog();
         },
@@ -335,8 +417,16 @@ sap.ui.define([
             const sPolicyId = String(oForm.PolicyId || "").trim();
             const sTitle = String(oForm.Title || "").trim();
             const sDescription = String(oForm.Description || "").trim();
-            const sCategory = String(oForm.Category || "").trim();
-            const sAdminCategory = this.getView().getModel("policies").getProperty("/adminCategory");
+            let sAdminCategory;
+            try {
+                sAdminCategory = await this._resolveAdminCategory();
+            } catch (oError) {
+                MessageBox.error("Could not load the logged-in Admin's Category. " + errorMessage(oError));
+                return;
+            }
+            const sCategory = sAdminCategory;
+            oFormModel.setProperty("/Category", sCategory);
+            this.getView().getModel("policies").setProperty("/adminCategory", sAdminCategory);
             const sRiskLevel = String(oForm.RiskLevel || "").trim();
             const sTargetType = String(oForm.TargetType || "").trim();
             const sVersionNo = String(oForm.VersionNo || "").trim();

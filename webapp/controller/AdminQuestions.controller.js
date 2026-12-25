@@ -301,6 +301,7 @@ sap.ui.define([
                 visibleRows: [],
                 hasRows: false,
                 hasVisibleRows: false,
+                searchText: "",
                 statusFilter: "ALL",
                 counts: {
                     total: 0,
@@ -608,12 +609,33 @@ sap.ui.define([
             const oQuestions = this.getView().getModel("questions");
             const aRows = oQuestions.getProperty("/rows") || [];
             const sStatus = oQuestions.getProperty("/statusFilter") || "ALL";
-            const aVisibleRows = aRows.filter((oRow) => sStatus === "ALL" || oRow.Status === sStatus);
+            const sSearch = String(oQuestions.getProperty("/searchText") || "")
+                .trim()
+                .toLowerCase();
+            const aVisibleRows = aRows.filter((oRow) => {
+                const bStatusMatches = sStatus === "ALL" || oRow.Status === sStatus;
+                const sSearchable = [
+                    oRow.QuestionId,
+                    oRow.QuestionText,
+                    oRow.OptionA,
+                    oRow.OptionB,
+                    oRow.OptionC,
+                    oRow.OptionD
+                ].join(" ").toLowerCase();
+                return bStatusMatches && (!sSearch || sSearchable.includes(sSearch));
+            });
             oQuestions.setProperty("/visibleRows", aVisibleRows);
             oQuestions.setProperty("/hasVisibleRows", aVisibleRows.length > 0);
             oQuestions.setProperty("/resultCountText", aVisibleRows.length + (
                 aVisibleRows.length === 1 ? " question" : " questions"
             ));
+        },
+
+        onQuestionSearch(oEvent) {
+            const sSearch = oEvent.getParameter("newValue") ||
+                oEvent.getParameter("query") || "";
+            this.getView().getModel("questions").setProperty("/searchText", sSearch);
+            this._applyQuestionFilter();
         },
 
         onStatusFilterChange() {

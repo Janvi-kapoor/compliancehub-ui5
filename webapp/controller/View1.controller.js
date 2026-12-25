@@ -337,7 +337,7 @@ sap.ui.define([
                         adminId: String(oRecord.AdminId || ""),
                         name: String(oRecord.Name || ""),
                         email: String(oRecord.Email || ""),
-                        category: String(oRecord.Category || "")
+                        category: String(oRecord.Category || "").trim()
                     }
                     : {
                         role: "VENDOR",
