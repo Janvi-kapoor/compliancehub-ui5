@@ -136,6 +136,9 @@
                             press=".onSaveSelectedAiDrafts"
                             class="vaQuestionPrimaryAction vaQuestionAiSaveButton"/>
                     </HBox>
+                    <Text
+                        text="Explanations are included for review in this preview. The current SAP question entity has no Explanation field, so only its supported question fields are saved."
+                        class="vaQuestionAiExplanationNote"/>
                     <HBox class="vaQuestionUploadTableScroll vaQuestionAiTableScroll">
                         <Table
                             id="aiQuestionPreviewTable"
@@ -149,6 +152,7 @@
                                 <Column width="300px"><Text text="Answer Options"/></Column>
                                 <Column width="70px" hAlign="Center"><Text text="Correct"/></Column>
                                 <Column width="90px" hAlign="Center"><Text text="Difficulty"/></Column>
+                                <Column width="200px"><Text text="Explanation"/></Column>
                                 <Column width="145px"><Text text="Validation"/></Column>
                             </columns>
                             <items>
@@ -167,6 +171,11 @@
                                             class="vaQuestionAiOptionsPreview"/>
                                         <Text text="{ai>CorrectOption}" textAlign="Center"/>
                                         <Text text="{ai>Difficulty}" textAlign="Center"/>
+                                        <Text
+                                            text="{ai>explanationPreview}"
+                                            tooltip="{ai>explanationPreview}"
+                                            wrapping="true"
+                                            class="vaQuestionAiOptionsPreview"/>
                                         <Text text="{ai>validationMessage}" class="vaQuestionValidationText"/>
                                     </cells>
                                 </ColumnListItem>

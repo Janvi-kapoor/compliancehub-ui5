@@ -3606,6 +3606,11 @@
     font-size: 12px;
 }
 
+.vaQuestionAiExplanationNote.sapMText {
+    color: #64748b;
+    font-size: 11px;
+}
+
 .vaQuestionAiGenerateButton.sapMBtn .sapMBtnInner,
 .vaQuestionAiSaveButton.sapMBtn .sapMBtnInner {
     min-height: 40px;
@@ -3667,7 +3672,7 @@
 }
 
 .vaQuestionAiPreviewTable.sapMList {
-    min-width: 920px;
+    min-width: 1080px;
 }
 
 .vaQuestionAiPreviewTable .sapMListTblHeaderCell {

@@ -1187,10 +1187,13 @@ sap.ui.define([
                 MessageToast.show("Select a policy before generating questions.");
                 return;
             }
-            const sPolicyDescription = String(oPolicy && oPolicy.Description || "");
+            const sPolicyDescription = String(
+                oPolicy && (oPolicy.Description || oPolicy.PolicyText) || ""
+            );
             this.getView().getModel("ai").setData({
                 policyId: sPolicyId || "",
                 policyTitle: oPolicy ? oPolicy.Title : "",
+                policyCategory: oPolicy ? oPolicy.Category : "",
                 policyDescription: sPolicyDescription,
                 policyDescriptionPreview: sPolicyDescription.slice(0, 260),
                 policyDescriptionLength: sPolicyDescription.length,
@@ -1238,7 +1241,9 @@ sap.ui.define([
                 return;
             }
             const oRequest = {
+                policyId: oAi.getProperty("/policyId"),
                 policyTitle: oAi.getProperty("/policyTitle"),
+                policyCategory: oAi.getProperty("/policyCategory"),
                 policyDescription: sPolicyDescription.slice(0, 6000),
                 totalQuestions: iCount,
                 difficulty: oAi.getProperty("/difficulty") || "MIXED",
@@ -1260,6 +1265,7 @@ sap.ui.define([
                 }
                 const aPreviewRows = prepareUniquePreviews(oResult.questions || []).map((oRow) =>
                     Object.assign({}, oRow, {
+                        explanationPreview: oRow.Explanation,
                         optionPreview: [
                             "A. " + oRow.OptionA,
                             "B. " + oRow.OptionB,
