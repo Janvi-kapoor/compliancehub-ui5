@@ -11,6 +11,23 @@ sap.ui.define([
 
     const ASSESSMENT_DURATION_SECONDS = 10 * 60;
     const QUESTION_COUNT = 10;
+    const SUBMISSION_TIMEOUT_MS = 30000;
+
+    function waitForSubmissionOperation(promise, sOperation, iTimeoutMs) {
+        const iTimeout = iTimeoutMs || SUBMISSION_TIMEOUT_MS;
+        let iTimeoutId;
+        const oTimeout = new Promise((resolve, reject) => {
+            iTimeoutId = window.setTimeout(
+                () => reject(new Error(
+                    sOperation + " timed out after " + Math.ceil(iTimeout / 1000) + " seconds."
+                )),
+                iTimeout
+            );
+        });
+        return Promise.race([promise, oTimeout]).finally(() => {
+            window.clearTimeout(iTimeoutId);
+        });
+    }
 
     function escapeODataLiteral(sValue) {
         return String(sValue || "").replace(/'/g, "''");
@@ -48,6 +65,7 @@ sap.ui.define([
                 questionsLoaded: false,
                 policyId: "",
                 passScore: null,
+                attemptNo: 1,
                 policyTitle: "",
                 policyPillText: "",
                 questionCount: 0,
@@ -149,6 +167,7 @@ sap.ui.define([
                 questionsLoaded: false,
                 policyId: sPolicyId,
                 passScore: null,
+                attemptNo: 1,
                 policyTitle: "",
                 policyPillText: "Policy ID: " + sPolicyId,
                 questionCount: 0,
@@ -215,6 +234,7 @@ sap.ui.define([
                     oQuiz.setProperty("/blocked", true);
                     return;
                 }
+                oQuiz.setProperty("/attemptNo", aEvaluations.length + 1);
 
                 const oPolicyBinding = oModel.bindContext(
                     "/Policy('" + sPolicyKey + "')",
@@ -442,7 +462,7 @@ sap.ui.define([
                     styleClass: "zvaConfirmModal",
                     onClose: (sAction) => {
                         if (sAction === "Submit Assessment") {
-                            this._submitEvaluation(false);
+                            return this._submitEvaluation(false);
                         }
                     }
                 }
@@ -462,25 +482,33 @@ sap.ui.define([
             if (oQuiz.getProperty("/submitting") || oQuiz.getProperty("/blocked")) {
                 return;
             }
+            oQuiz.setProperty("/submitting", true);
             if (bTimedOut) {
                 oQuiz.setProperty("/expired", true);
                 this._clearTimer();
             }
 
-            const oAppModel = this.getOwnerComponent().getModel("app");
-            const sVendorId = oAppModel.getProperty("/vendorId");
-            const sPolicyId = oQuiz.getProperty("/policyId");
-            const aQuestions = oQuiz.getProperty("/questions") || [];
-            const iTotalQuestions = aQuestions.length;
-            const mAnswers = oQuiz.getProperty("/answers") || {};
-            const iAttemptedCount = aQuestions.filter((oQuestion) =>
-                Boolean(mAnswers[oQuestion.id])
-            ).length;
-            oQuiz.setProperty("/submitting", true);
-
             let oEvaluationBinding;
+            let oEvaluationContext;
             let oSubmitAction;
             try {
+                const oAppModel = this.getOwnerComponent().getModel("app");
+                if (!oAppModel) {
+                    throw new Error("The assessment session is no longer available.");
+                }
+                const sVendorId = String(oAppModel.getProperty("/vendorId") || "");
+                const sPolicyId = String(oQuiz.getProperty("/policyId") || "");
+                const aQuestions = oQuiz.getProperty("/questions") || [];
+                const iTotalQuestions = aQuestions.length;
+                const mAnswers = oQuiz.getProperty("/answers") || {};
+                const iAttemptedCount = aQuestions.filter((oQuestion) =>
+                    Boolean(mAnswers[oQuestion.id])
+                ).length;
+                const iAttemptNo = Number(oQuiz.getProperty("/attemptNo"));
+                if (!sVendorId || !sPolicyId || !iTotalQuestions ||
+                    !Number.isInteger(iAttemptNo) || iAttemptNo < 1) {
+                    throw new Error("Assessment details are incomplete. Reload the assessment and try again.");
+                }
                 const oModel = this.getView().getModel();
                 if (!oModel) {
                     throw new Error("The SAP OData service is not available.");
@@ -497,7 +525,7 @@ sap.ui.define([
                     throw new Error("The policy has no valid pass-score threshold.");
                 }
                 const nScorePercentage = iTotalQuestions
-                    ? iCorrectCount * 100 / iTotalQuestions
+                    ? Math.round(iCorrectCount * 10000 / iTotalQuestions) / 100
                     : 0;
                 oEvaluationBinding = oModel.bindList(
                     "/Evaluation",
@@ -506,11 +534,33 @@ sap.ui.define([
                     undefined,
                     { $$updateGroupId: "$direct" }
                 );
-                const oEvaluationContext = oEvaluationBinding.create({
+                oEvaluationContext = oEvaluationBinding.create({
                     VendorId: sVendorId,
-                    PolicyId: sPolicyId
+                    PolicyId: sPolicyId,
+                    AttemptNo: iAttemptNo,
+                    TotalQuestions: iTotalQuestions,
+                    CorrectAnswers: iCorrectCount,
+                    ScorePct: nScorePercentage,
+                    ResultStatus: nScorePercentage >= nPassScore ? "PASS" : "FAIL"
                 });
-                await oEvaluationContext.created();
+                try {
+                    await waitForSubmissionOperation(
+                        oEvaluationContext.created(),
+                        "Creating the evaluation"
+                    );
+                } catch (oError) {
+                    try {
+                        await waitForSubmissionOperation(
+                            oEvaluationContext.delete("$direct"),
+                            "Cancelling the failed evaluation create"
+                        );
+                    } catch (oCleanupError) {
+                        // Keep the cleanup failure visible alongside the submission error.
+                        // eslint-disable-next-line no-console
+                        console.error("Could not cancel the failed evaluation create:", oCleanupError);
+                    }
+                    throw oError;
+                }
 
                 const sEvalUuid = String(oEvaluationContext.getProperty("EvalId") || "");
                 if (!sEvalUuid) {
@@ -521,16 +571,22 @@ sap.ui.define([
                     SERVICE_NAMESPACE + ".submitAssessment(...)",
                     oEvaluationContext
                 );
-                await oSubmitAction.execute("$direct");
+                await waitForSubmissionOperation(
+                    oSubmitAction.execute("$direct"),
+                    "Submitting the assessment"
+                );
                 oAppModel.setProperty("/lastAssessmentSummary", {
                     evalId: sEvalUuid,
                     vendorId: sVendorId,
                     policyId: sPolicyId,
+                    policyTitle: oQuiz.getProperty("/policyTitle") || "",
+                    attemptNo: iAttemptNo,
                     attemptedCount: iAttemptedCount,
                     totalQuestions: iTotalQuestions,
                     correctCount: iCorrectCount,
                     scorePercentage: nScorePercentage,
                     passScore: nPassScore,
+                    submittedAt: new Date().toISOString(),
                     clientScored: true
                 });
                 this._clearTimer();
@@ -539,7 +595,10 @@ sap.ui.define([
                 this._router.navTo("RouteResult", { evalId: sEvalUuid }, true);
             } catch (oError) {
                 const sMessage = oError && oError.message ? oError.message : String(oError);
-                MessageBox.error(sMessage, {
+                // Submission failures must include the original backend error for diagnosis.
+                // eslint-disable-next-line no-console
+                console.error("Assessment submission failed:", oError);
+                MessageBox.error("Could not submit the assessment: " + sMessage, {
                     styleClass: "zvaExitConfirm"
                 });
             } finally {
@@ -555,9 +614,10 @@ sap.ui.define([
 
         async _countCorrectAnswers(oModel, sPolicyId, aQuestions, mAnswers) {
             const aBindings = [];
+            const iDeadline = Date.now() + SUBMISSION_TIMEOUT_MS;
             let iCorrectCount = 0;
             try {
-                await Promise.all(aQuestions.map(async (oQuestion) => {
+                for (const oQuestion of aQuestions) {
                     const sQuestionId = String(oQuestion.id || "");
                     const sQuestionPath = "/AdminQuestion(PolicyId='" +
                         escapeODataLiteral(sPolicyId) + "',QuestionId='" +
@@ -571,7 +631,12 @@ sap.ui.define([
                         }
                     );
                     aBindings.push(oQuestionBinding);
-                    const oAdminQuestion = await oQuestionBinding.requestObject();
+                    const iRemainingTimeout = Math.max(1, iDeadline - Date.now());
+                    const oAdminQuestion = await waitForSubmissionOperation(
+                        oQuestionBinding.requestObject(),
+                        "Loading the answer key for question " + sQuestionId,
+                        iRemainingTimeout
+                    );
                     if (!oAdminQuestion ||
                         String(oAdminQuestion.Status || "").trim().toUpperCase() !== "A") {
                         throw new Error(
@@ -597,7 +662,7 @@ sap.ui.define([
                     if (sSelectedKey && sSelectedKey === sCorrectKey) {
                         iCorrectCount += 1;
                     }
-                }));
+                }
                 return iCorrectCount;
             } finally {
                 aBindings.forEach((oBinding) => oBinding.destroy());

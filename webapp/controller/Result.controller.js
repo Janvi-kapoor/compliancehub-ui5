@@ -81,6 +81,7 @@ sap.ui.define([
                 incorrectCount: 0,
                 unansweredCount: 0,
                 percentage: 0,
+                percentageDisplay: "0.0%",
                 resultStatus: "",
                 submittedAt: "",
                 referenceId: "",
@@ -175,6 +176,7 @@ sap.ui.define([
                 incorrectCount: 0,
                 unansweredCount: 0,
                 percentage: 0,
+                percentageDisplay: "0.0%",
                 resultStatus: "",
                 submittedAt: "",
                 referenceId: "",
@@ -188,6 +190,16 @@ sap.ui.define([
             if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sEvaluationId)) {
                 oResult.setProperty("/error", "The evaluation ID is not valid.");
                 oResult.setProperty("/loading", false);
+                return;
+            }
+
+            const oSubmissionSummary = oApp.getProperty("/lastAssessmentSummary") || {};
+            const bSubmissionSummaryMatches = !bAdmin &&
+                String(oSubmissionSummary.evalId || "").toLowerCase() === sEvaluationId.toLowerCase() &&
+                String(oSubmissionSummary.vendorId || "") === String(sVendorId || "") &&
+                oSubmissionSummary.clientScored === true;
+            if (bSubmissionSummaryMatches &&
+                this._showSubmissionSummary(oSubmissionSummary, sEvaluationId)) {
                 return;
             }
 
@@ -251,13 +263,12 @@ sap.ui.define([
                 if (!sEvalUuid) {
                     throw new Error("The evaluation record is missing required result values.");
                 }
-                const oSubmissionSummary = oApp.getProperty("/lastAssessmentSummary") || {};
-                const bSummaryMatches =
+                const bEvaluationSummaryMatches =
                     String(oSubmissionSummary.evalId || "").toLowerCase() === sEvalUuid.toLowerCase() &&
                     String(oSubmissionSummary.policyId || "") === String(oEvaluation.PolicyId || "") &&
                     String(oSubmissionSummary.vendorId || "") === String(oEvaluation.VendorId || "");
                 const bHasClientScore = !bAdmin &&
-                    bSummaryMatches &&
+                    bEvaluationSummaryMatches &&
                     oSubmissionSummary.clientScored === true;
                 const iScore = bHasClientScore
                     ? Number(oSubmissionSummary.correctCount)
@@ -311,8 +322,9 @@ sap.ui.define([
                     unansweredCount: iUnansweredCount,
                     percentage: iPercentage,
                     resultStatus: sStatus,
+                    percentageDisplay: iPercentage.toFixed(1) + "%",
                     scoreSourceNote: bHasClientScore
-                        ? "Testing report: this score was computed in the portal from answer keys after submission. The current backend action does not accept or persist the answer map."
+                        ? "This summary score was computed in the portal from your selected answers. No question-by-question details are shown."
                         : "This saved result uses the score returned by SAP.",
                     submittedAt: formatDateTime(oEvaluation.SubmittedAt),
                     referenceId: "REF-" + String(sEvalUuid || "").slice(-8).toUpperCase(),
@@ -340,6 +352,70 @@ sap.ui.define([
             } finally {
                 this._destroyBindings();
             }
+        },
+
+        _showSubmissionSummary(oSummary, sEvaluationId) {
+            const oResult = this.getView().getModel("result");
+            const iScore = Number(oSummary.correctCount);
+            const iTotal = Number(oSummary.totalQuestions);
+            const iAttempted = Number(oSummary.attemptedCount);
+            const iAttempt = Number(oSummary.attemptNo);
+            const nPassScore = Number(oSummary.passScore);
+            const iPercentage = Number(oSummary.scorePercentage);
+            const sPolicyId = String(oSummary.policyId || "");
+            if (![iScore, iTotal, iAttempted, iAttempt, nPassScore, iPercentage]
+                .every(Number.isFinite) ||
+                !sPolicyId ||
+                iTotal <= 0 ||
+                iScore < 0 ||
+                iScore > iTotal ||
+                iAttempted < 0 ||
+                iAttempted > iTotal ||
+                iAttempt < 1 ||
+                nPassScore < 0 ||
+                nPassScore > 100 ||
+                iPercentage < 0 ||
+                iPercentage > 100) {
+                return false;
+            }
+
+            const bPassed = iPercentage >= nPassScore;
+            const sStatus = bPassed ? "PASS" : "FAIL";
+            const iAttemptsLeft = Math.max(0, 3 - iAttempt);
+            oResult.setData({
+                loading: false,
+                error: "",
+                resultLoaded: true,
+                evalUuid: sEvaluationId,
+                policyId: sPolicyId,
+                policyTitle: toSentenceCase(oSummary.policyTitle || ""),
+                vendorId: String(oSummary.vendorId || ""),
+                vendorName: "",
+                isAdmin: false,
+                backActionText: "Back to Policies",
+                attemptNo: iAttempt,
+                score: iScore,
+                totalQues: iTotal,
+                attemptedCount: iAttempted,
+                incorrectCount: Math.max(0, iAttempted - iScore),
+                unansweredCount: Math.max(0, iTotal - iAttempted),
+                percentage: iPercentage,
+                percentageDisplay: iPercentage.toFixed(1) + "%",
+                resultStatus: sStatus,
+                submittedAt: formatDateTime(oSummary.submittedAt),
+                referenceId: "REF-" + String(sEvaluationId || "").slice(-8).toUpperCase(),
+                scoreRingSvg: createScoreRing(iPercentage, iScore, iTotal, bPassed),
+                scoreSourceNote: "This summary score was computed in the portal from your selected answers. No question-by-question details are shown.",
+                resultMessage: bPassed
+                    ? "Congratulations! You have met the " + nPassScore + "% pass mark."
+                    : iAttempt >= 3
+                        ? "Blocked - Review required. Please contact the compliance team."
+                        : "You scored below the " + nPassScore + "% pass mark. You have " + iAttemptsLeft +
+                            " attempts left. Please read the policy again before retrying.",
+                canRetry: !bPassed && iAttempt < 3,
+                blocked: !bPassed && iAttempt >= 3
+            });
+            return true;
         },
 
         onBackToPolicies() {

@@ -58,6 +58,10 @@
                             <Text text="{result>/score} / {result>/totalQues}"
                                 class="vaResultDetailValue"/>
                         </VBox>
+                        <VBox class="vaResultDetailCell">
+                            <Text text="Percentage" class="vaResultDetailLabel"/>
+                            <Text text="{result>/percentageDisplay}" class="vaResultDetailValue"/>
+                        </VBox>
                     </HBox>
 
                     <HBox visible="{= ${result>/resultStatus} === 'PASS' }"

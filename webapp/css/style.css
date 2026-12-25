@@ -3167,11 +3167,17 @@ li {
 .vaResultDetails.sapMFlexBox {
     box-sizing: border-box;
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px 22px;
     width: 100%;
     margin: 8px 0 20px;
     text-align: left;
+}
+
+@media (max-width: 700px) {
+    .vaResultDetails.sapMFlexBox {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .vaResultDetailCell.sapMFlexBox {
