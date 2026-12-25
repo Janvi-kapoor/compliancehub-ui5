@@ -64,21 +64,12 @@
                     </VBox>
                     <VBox class="vaPolicyFormField vaPolicyFormHalf">
                         <Label text="Target Type" required="true" labelFor="policyTargetTypeInput"/>
-                        <ComboBox
+                        <Input
                             id="policyTargetTypeInput"
-                            selectedKey="{policyForm>/TargetType}"
                             value="{policyForm>/TargetType}"
                             maxLength="20"
                             required="true"
-                            placeholder="e.g. ALL, IT, LOGISTICS">
-                            <items>
-                                <core:Item key="ALL" text="ALL"/>
-                                <core:Item key="IT" text="IT"/>
-                                <core:Item key="HR" text="HR"/>
-                                <core:Item key="SAFETY" text="SAFETY"/>
-                                <core:Item key="LOGISTICS" text="LOGISTICS"/>
-                            </items>
-                        </ComboBox>
+                            placeholder="Enter a target type"/>
                     </VBox>
                     <VBox class="vaPolicyFormField vaPolicyFormHalf">
                         <Label text="Pass Score (%)" labelFor="policyPassScoreInput"/>

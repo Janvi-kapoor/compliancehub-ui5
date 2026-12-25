@@ -1,10 +1,9 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
-    "sap/ui/model/Filter",
-    "sap/ui/model/FilterOperator",
-    "sap/m/MessageToast"
-], (Controller, JSONModel, Filter, FilterOperator, MessageToast) => {
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/util/AdminCategory"
+], (Controller, JSONModel, MessageToast, AdminCategory) => {
     "use strict";
 
     const PAGE_SIZE = 250;
@@ -58,8 +57,9 @@ sap.ui.define([
     return Controller.extend("com.va.zvaadmindash.controller.AdminOverdue", {
         onInit() {
             const oSession = this.getOwnerComponent().getModel("sessionModel");
-            const sCategory = String(oSession && oSession.getProperty("/category") || "").trim();
-            const sAdminCategory = sCategory.toUpperCase() === "ALL" ? "" : sCategory;
+            const sCategory = AdminCategory.get(oSession);
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
+            const sAdminCategory = bIsSuperAdmin ? "" : sCategory;
             this.getView().setModel(new JSONModel({
                 adminCategoryLabel: sAdminCategory || "ALL",
                 rows: [],
@@ -74,11 +74,32 @@ sap.ui.define([
                 error: ""
             }), "overdue");
             this._adminCategory = sAdminCategory;
+            this._isSuperAdmin = bIsSuperAdmin;
+            this._scopeKey = AdminCategory.getSessionKey(oSession);
             this._loaded = false;
             this._loading = false;
+            this._requestId = 0;
         },
 
         onEnter() {
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sScopeKey = AdminCategory.getSessionKey(oSession);
+            if (this._scopeKey !== sScopeKey) {
+                this._scopeKey = sScopeKey;
+                this._requestId += 1;
+                this._loaded = false;
+                this._loading = false;
+                const oOverdue = this.getView().getModel("overdue");
+                oOverdue.setProperty("/rows", []);
+                oOverdue.setProperty("/visibleRows", []);
+                this._applyFilters();
+            }
+            this._adminCategory = AdminCategory.isSuperAdmin(oSession) ? "" : AdminCategory.get(oSession);
+            this._isSuperAdmin = AdminCategory.isSuperAdmin(oSession);
+            this.getView().getModel("overdue").setProperty(
+                "/adminCategoryLabel",
+                this._isSuperAdmin ? "ALL" : this._adminCategory
+            );
             if (!this._loaded && !this._loading) {
                 this._loadOverdue();
             }
@@ -103,10 +124,21 @@ sap.ui.define([
             }
             const oOverdue = this.getView().getModel("overdue");
             const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sCategory = AdminCategory.get(oSession);
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
             if (isLocalAdminPreview(oSession)) {
                 this._loaded = true;
                 oOverdue.setProperty("/rows", []);
                 oOverdue.setProperty("/error", "");
+                oOverdue.setProperty("/loading", false);
+                this._applyFilters();
+                return;
+            }
+            if (!bIsSuperAdmin && !sCategory) {
+                this._loaded = false;
+                oOverdue.setProperty("/rows", []);
+                oOverdue.setProperty("/visibleRows", []);
+                oOverdue.setProperty("/error", "The logged-in Admin has no assigned Category.");
                 oOverdue.setProperty("/loading", false);
                 this._applyFilters();
                 return;
@@ -117,37 +149,48 @@ sap.ui.define([
                 return;
             }
 
+            const iRequestId = ++this._requestId;
             this._loading = true;
             oOverdue.setProperty("/loading", true);
             oOverdue.setProperty("/error", "");
-            const aFilters = [];
-            if (this._adminCategory) {
-                aFilters.push(new Filter("Category", FilterOperator.EQ, this._adminCategory));
-            }
             const oBinding = oModel.bindList(
                 "/OverdueDashboard",
                 undefined,
                 undefined,
-                aFilters,
-                { $select: OVERDUE_SELECT }
+                undefined,
+                {
+                    $select: OVERDUE_SELECT,
+                    $$groupId: "$direct"
+                }
             );
             try {
                 const aContexts = await requestAllContexts(oBinding);
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
                 const aRows = aContexts.map((oContext) => {
                     const oRow = oContext.getObject();
                     return Object.assign({}, oRow, {
                         OverdueCount: Number(oRow.OverdueCount) || 0
                     });
-                });
+                }).filter((oRow) =>
+                    oRow.OverdueCount > 0 &&
+                    AdminCategory.matches(oRow.Category, bIsSuperAdmin ? "ALL" : sCategory)
+                );
                 oOverdue.setProperty("/rows", aRows);
                 this._loaded = true;
                 this._applyFilters();
             } catch (oError) {
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
                 this._loaded = false;
                 oOverdue.setProperty("/error", "Could not load overdue items: " + errorMessage(oError));
             } finally {
-                this._loading = false;
-                oOverdue.setProperty("/loading", false);
+                if (iRequestId === this._requestId) {
+                    this._loading = false;
+                    oOverdue.setProperty("/loading", false);
+                }
                 oBinding.destroy();
             }
         },

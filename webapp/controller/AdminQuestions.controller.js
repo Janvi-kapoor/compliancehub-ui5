@@ -6,8 +6,9 @@ sap.ui.define([
     "sap/ui/core/Fragment",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
-    "com/va/zvaadmindash/service/aiQuestionService"
-], (Controller, JSONModel, Filter, FilterOperator, Fragment, MessageBox, MessageToast, aiQuestionService) => {
+    "com/va/zvaadmindash/service/aiQuestionService",
+    "com/va/zvaadmindash/util/AdminCategory"
+], (Controller, JSONModel, Filter, FilterOperator, Fragment, MessageBox, MessageToast, aiQuestionService, AdminCategory) => {
     "use strict";
 
     const PAGE_SIZE = 250;
@@ -84,28 +85,20 @@ sap.ui.define([
         );
     }
 
-    async function createDraftQuestion(oBinding, oQuestion, sSource) {
+    async function createDraftQuestion(oBinding, sPolicyId, oQuestion, sSource) {
         const oPayload = {};
         QUESTION_FIELDS.forEach((sField) => {
             oPayload[sField] = oQuestion[sField];
         });
+        oPayload.PolicyId = sPolicyId;
         oPayload.Source = sSource;
         oPayload.Status = "D";
-        let oCreatedContext;
         try {
-            oCreatedContext = oBinding.create(oPayload);
+            const oCreatedContext = oBinding.create(oPayload);
             await oCreatedContext.created();
             return { created: true };
         } catch (oError) {
-            if (!oCreatedContext) {
-                return { error: oError };
-            }
-            try {
-                await oCreatedContext.delete("$direct");
-                return { error: oError };
-            } catch (oCleanupError) {
-                return { error: oError, cleanupError: oCleanupError };
-            }
+            return { error: oError };
         }
     }
 
@@ -289,8 +282,8 @@ sap.ui.define([
     return Controller.extend("com.va.zvaadmindash.controller.AdminQuestions", {
         onInit() {
             const oSession = this.getOwnerComponent().getModel("sessionModel");
-            const sSessionCategory = String(oSession && oSession.getProperty("/category") || "").trim();
-            this._adminCategory = sSessionCategory.toUpperCase() === "ALL" ? "" : sSessionCategory;
+            this._adminCategory = AdminCategory.get(oSession);
+            this._isSuperAdmin = AdminCategory.isSuperAdmin(oSession);
             this.getView().setModel(new JSONModel({
                 policies: [],
                 hasPolicies: false,
@@ -350,6 +343,9 @@ sap.ui.define([
             this._questionContexts = new Map();
             this._loadedPolicies = false;
             this._loading = false;
+            this._scopeKey = AdminCategory.getSessionKey(oSession);
+            this._policyRequestId = 0;
+            this._questionRequestId = 0;
         },
 
         onExit() {
@@ -371,8 +367,38 @@ sap.ui.define([
 
         onEnter() {
             const oSession = this.getOwnerComponent().getModel("sessionModel");
-            const sSessionCategory = String(oSession && oSession.getProperty("/category") || "").trim();
-            this._adminCategory = sSessionCategory.toUpperCase() === "ALL" ? "" : sSessionCategory;
+            const sScopeKey = AdminCategory.getSessionKey(oSession);
+            if (this._scopeKey !== sScopeKey) {
+                this._scopeKey = sScopeKey;
+                this._policyRequestId += 1;
+                this._questionRequestId += 1;
+                this._loading = false;
+                this._loadedPolicies = false;
+                this._policyContexts.clear();
+                this._questionContexts.clear();
+                if (this._policyBinding) {
+                    this._policyBinding.destroy();
+                    this._policyBinding = null;
+                }
+                if (this._questionBinding) {
+                    this._questionBinding.destroy();
+                    this._questionBinding = null;
+                }
+                ["_questionDialog", "_uploadDialog", "_aiDialog"].forEach((sProperty) => {
+                    if (this[sProperty]) {
+                        this[sProperty].close();
+                    }
+                });
+                const oQuestions = this.getView().getModel("questions");
+                oQuestions.setProperty("/policies", []);
+                oQuestions.setProperty("/selectedPolicyId", "");
+                oQuestions.setProperty("/selectedPolicyLabel", "");
+                oQuestions.setProperty("/hasPolicy", false);
+                oQuestions.setProperty("/hasPolicies", false);
+                this._setQuestionRows([]);
+            }
+            this._adminCategory = AdminCategory.get(oSession);
+            this._isSuperAdmin = AdminCategory.isSuperAdmin(oSession);
             this.getView().getModel("questions").setProperty(
                 "/isPreview",
                 isLocalAdminPreview(oSession)
@@ -383,7 +409,18 @@ sap.ui.define([
         },
 
         onRefresh() {
+            this._policyRequestId += 1;
+            this._questionRequestId += 1;
+            this._loading = false;
             this._loadedPolicies = false;
+            if (this._policyBinding) {
+                this._policyBinding.destroy();
+                this._policyBinding = null;
+            }
+            if (this._questionBinding) {
+                this._questionBinding.destroy();
+                this._questionBinding = null;
+            }
             this._loadPolicies();
         },
 
@@ -393,6 +430,8 @@ sap.ui.define([
             }
             const oQuestions = this.getView().getModel("questions");
             const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sCategory = AdminCategory.get(oSession);
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
             if (isLocalAdminPreview(oSession)) {
                 this._loadedPolicies = true;
                 this._policyContexts.clear();
@@ -403,6 +442,15 @@ sap.ui.define([
                 oQuestions.setProperty("/loadingText", "Loading policies...");
                 return;
             }
+            if (!bIsSuperAdmin && !sCategory) {
+                this._loadedPolicies = false;
+                this._policyContexts.clear();
+                this._questionContexts.clear();
+                this._setPolicyRows([]);
+                oQuestions.setProperty("/error", "The logged-in Admin has no assigned Category.");
+                oQuestions.setProperty("/loading", false);
+                return;
+            }
 
             const oModel = this.getOwnerComponent().getModel();
             if (!oModel) {
@@ -410,6 +458,7 @@ sap.ui.define([
                 return;
             }
 
+            const iRequestId = ++this._policyRequestId;
             this._loading = true;
             oQuestions.setProperty("/loading", true);
             oQuestions.setProperty("/loadingText", "Loading policies...");
@@ -424,32 +473,31 @@ sap.ui.define([
             }
             this._policyContexts.clear();
             this._questionContexts.clear();
-            const aFilters = [new Filter("IsDeleted", FilterOperator.NE, "X")];
-            if (this._adminCategory) {
-                aFilters.push(new Filter("Category", FilterOperator.EQ, this._adminCategory));
-            }
-            const oFilter = aFilters.length === 1
-                ? aFilters[0]
-                : new Filter({ filters: aFilters, and: true });
             const oBinding = oModel.bindList(
                 "/Policy",
                 undefined,
                 undefined,
-                [oFilter],
+                [new Filter("IsDeleted", FilterOperator.NE, "X")],
                 { $select: POLICY_SELECT }
             );
             this._policyBinding = oBinding;
 
             try {
                 const aContexts = await requestAllContexts(oBinding);
+                if (iRequestId !== this._policyRequestId) {
+                    return;
+                }
                 const aPolicies = aContexts.map((oContext) => {
                     const oPolicy = oContext.getObject();
+                    if (!AdminCategory.matches(oPolicy.Category, bIsSuperAdmin ? "ALL" : sCategory)) {
+                        return null;
+                    }
                     this._policyContexts.set(oPolicy.PolicyId, oContext);
                     return Object.assign({}, oPolicy, {
                         displayText: oPolicy.PolicyId + " - " + oPolicy.Title +
                             " (" + oPolicy.RiskLevel + ")"
                     });
-                });
+                }).filter(Boolean);
                 const oQuestionsModel = this.getView().getModel("questions");
                 const sPreviousSelection = oQuestionsModel.getProperty("/selectedPolicyId");
                 const bPreviousStillAvailable = aPolicies.some((oPolicy) =>
@@ -468,12 +516,18 @@ sap.ui.define([
                     this._setQuestionRows([]);
                 }
             } catch (oError) {
+                if (iRequestId !== this._policyRequestId) {
+                    return;
+                }
                 this._loadedPolicies = false;
                 oQuestions.setProperty("/error", "Could not load policies: " + errorMessage(oError));
             } finally {
-                this._loading = false;
-                oQuestions.setProperty("/loading", false);
-                if (!this._loadedPolicies && this._policyBinding === oBinding) {
+                if (iRequestId === this._policyRequestId) {
+                    this._loading = false;
+                    oQuestions.setProperty("/loading", false);
+                }
+                if (iRequestId === this._policyRequestId &&
+                    !this._loadedPolicies && this._policyBinding === oBinding) {
                     oBinding.destroy();
                     this._policyBinding = null;
                 }
@@ -482,6 +536,8 @@ sap.ui.define([
 
         _setPolicyRows(aPolicies) {
             const oQuestions = this.getView().getModel("questions");
+            this._policyContexts.clear();
+            this._questionContexts.clear();
             oQuestions.setProperty("/policies", aPolicies);
             oQuestions.setProperty("/hasPolicies", aPolicies.length > 0);
             this._setPolicySelection("", aPolicies);
@@ -500,14 +556,16 @@ sap.ui.define([
             const sPolicyId = oEvent.getSource().getSelectedKey();
             const aPolicies = this.getView().getModel("questions").getProperty("/policies") || [];
             this._setPolicySelection(sPolicyId, aPolicies);
+            const sSelectedPolicyId = this.getView().getModel("questions").getProperty("/selectedPolicyId");
+            this._questionRequestId += 1;
             this._questionContexts.clear();
             this._setQuestionRows([]);
             if (this._questionBinding) {
                 this._questionBinding.destroy();
                 this._questionBinding = null;
             }
-            if (sPolicyId) {
-                this._loadQuestions(sPolicyId);
+            if (sSelectedPolicyId) {
+                this._loadQuestions(sSelectedPolicyId);
             }
         },
 
@@ -523,26 +581,31 @@ sap.ui.define([
                 oQuestions.setProperty("/error", "The selected policy context is unavailable. Refresh and try again.");
                 return;
             }
+            const iRequestId = ++this._questionRequestId;
             this._questionContexts.clear();
             oQuestions.setProperty("/loading", true);
             oQuestions.setProperty("/loadingText", "Loading questions for " + sPolicyId + "...");
             oQuestions.setProperty("/error", "");
-            const bRefreshBinding = Boolean(this._questionBinding);
-            const oBinding = this._questionBinding || oModel.bindList(
+            if (this._questionBinding) {
+                this._questionBinding.destroy();
+                this._questionBinding = null;
+            }
+            const oBinding = oModel.bindList(
                 "_Questions",
                 oPolicyContext,
                 undefined,
                 undefined,
-                { $select: QUESTION_SELECT }
+                {
+                    $select: QUESTION_SELECT,
+                    $$groupId: "$direct"
+                }
             );
             this._questionBinding = oBinding;
             let bLoadSucceeded = false;
             try {
-                if (bRefreshBinding) {
-                    oBinding.refresh();
-                }
                 const aContexts = await requestAllContexts(oBinding);
-                if (oQuestions.getProperty("/selectedPolicyId") !== sPolicyId) {
+                if (iRequestId !== this._questionRequestId ||
+                    oQuestions.getProperty("/selectedPolicyId") !== sPolicyId) {
                     return;
                 }
                 const aRows = aContexts.map((oContext) => {
@@ -590,10 +653,16 @@ sap.ui.define([
                 this._setQuestionRows(aRows);
                 bLoadSucceeded = true;
             } catch (oError) {
+                if (iRequestId !== this._questionRequestId) {
+                    return;
+                }
                 oQuestions.setProperty("/error", "Could not load questions: " + errorMessage(oError));
             } finally {
-                oQuestions.setProperty("/loading", false);
-                if (!bLoadSucceeded && this._questionBinding === oBinding) {
+                if (iRequestId === this._questionRequestId) {
+                    oQuestions.setProperty("/loading", false);
+                }
+                if (iRequestId === this._questionRequestId &&
+                    !bLoadSucceeded && this._questionBinding === oBinding) {
                     oBinding.destroy();
                     this._questionBinding = null;
                 }
@@ -788,7 +857,10 @@ sap.ui.define([
                 oPolicyContext,
                 undefined,
                 undefined,
-                { $select: "QuestionId" }
+                {
+                    $select: "QuestionId",
+                    $$groupId: "$direct"
+                }
             );
             try {
                 const aContexts = await requestAllContexts(oBinding);
@@ -811,32 +883,30 @@ sap.ui.define([
                     ? { createdCount: 0, skippedCount: 0, failedCount: 0, errors: [] }
                     : 0;
             }
-            const oBinding = this.getOwnerComponent().getModel().bindList("_Questions", oPolicyContext);
+            const oBinding = this.getOwnerComponent().getModel().bindList(
+                "/AdminQuestion",
+                undefined,
+                undefined,
+                undefined,
+                { $$updateGroupId: "$direct" }
+            );
             let iCreated = 0;
             let iSkipped = 0;
             let iFailed = 0;
             const aErrors = [];
             try {
                 for (const oQuestion of aQuestions) {
-                    const oResult = await createDraftQuestion(oBinding, oQuestion, sSource);
+                    const oResult = await createDraftQuestion(
+                        oBinding,
+                        sPolicyId,
+                        oQuestion,
+                        sSource
+                    );
                     if (oResult.created) {
                         iCreated += 1;
                         continue;
                     }
                     const sFailureMessage = errorMessage(oResult.error);
-                    if (oResult.cleanupError) {
-                        const oUploadError = new Error(
-                            sFailureMessage + " Could not cancel the failed create: " +
-                            errorMessage(oResult.cleanupError)
-                        );
-                        oUploadError.createdCount = iCreated;
-                        oUploadError.skippedCount = iSkipped;
-                        oUploadError.failedCount = iFailed + 1;
-                        oUploadError.uploadErrors = aErrors.concat([
-                            oQuestion.QuestionId + ": " + oUploadError.message
-                        ]);
-                        throw oUploadError;
-                    }
                     if (!bContinueOnError) {
                         const oUploadError = new Error(sFailureMessage);
                         oUploadError.createdCount = iCreated;
@@ -1166,11 +1236,26 @@ sap.ui.define([
 
         async _executeQuestionAction(oEvent, sAction) {
             const oQuestion = oEvent.getSource().getBindingContext("questions").getObject();
+            const oQuestions = this.getView().getModel("questions");
+            const sPolicyId = String(oQuestions.getProperty("/selectedPolicyId") || "");
+            const sQuestionId = String(oQuestion.QuestionId || "");
+            const bIsLoaded = String(oQuestion.PolicyId || "") === sPolicyId &&
+                (oQuestions.getProperty("/rows") || []).some((oRow) =>
+                    String(oRow.PolicyId || "") === sPolicyId &&
+                    String(oRow.QuestionId || "") === sQuestionId &&
+                    (oRow.Status === "D" || (sAction === "approveQuestion" && oRow.Status === "R"))
+                );
             const oContext = this._questionContexts.get(
-                questionContextKey(oQuestion.PolicyId, oQuestion.QuestionId)
+                questionContextKey(sPolicyId, sQuestionId)
             );
-            if (!oContext) {
-                MessageBox.error("The selected question context is unavailable. Refresh and try again.");
+            const oCurrentQuestion = oContext && oContext.getObject();
+            if (!bIsLoaded || !oContext || !oCurrentQuestion ||
+                String(oCurrentQuestion.PolicyId || "") !== sPolicyId ||
+                String(oCurrentQuestion.QuestionId || "") !== sQuestionId ||
+                (oCurrentQuestion.Status !== "D" &&
+                    !(sAction === "approveQuestion" && oCurrentQuestion.Status === "R"))) {
+                MessageBox.error("The selected question is no longer a current draft. Refresh and try again.");
+                await this._loadQuestions(sPolicyId);
                 return;
             }
             const oAction = this.getOwnerComponent().getModel().bindContext(
@@ -1180,7 +1265,7 @@ sap.ui.define([
             try {
                 await oAction.execute();
                 MessageToast.show(sAction === "approveQuestion" ? "Question approved." : "Question rejected.");
-                await this._loadQuestions(oQuestion.PolicyId);
+                await this._loadQuestions(sPolicyId);
             } catch (oError) {
                 MessageBox.error("Could not complete " + sAction + ": " + errorMessage(oError));
             } finally {
@@ -1188,10 +1273,32 @@ sap.ui.define([
             }
         },
 
-        onApproveAllDrafts() {
-            const aDrafts = (this.getView().getModel("questions").getProperty("/rows") || [])
-                .filter((oQuestion) => oQuestion.Status === "D");
+        async onApproveAllDrafts() {
+            const oQuestions = this.getView().getModel("questions");
+            const sPolicyId = String(oQuestions.getProperty("/selectedPolicyId") || "");
+            if (!sPolicyId) {
+                return;
+            }
+            await this._loadQuestions(sPolicyId);
+            if (oQuestions.getProperty("/error") ||
+                oQuestions.getProperty("/selectedPolicyId") !== sPolicyId) {
+                return;
+            }
+            const aDrafts = (oQuestions.getProperty("/rows") || []).filter((oQuestion) => {
+                if (String(oQuestion.PolicyId || "") !== sPolicyId || oQuestion.Status !== "D") {
+                    return false;
+                }
+                const oContext = this._questionContexts.get(
+                    questionContextKey(sPolicyId, oQuestion.QuestionId)
+                );
+                const oCurrentQuestion = oContext && oContext.getObject();
+                return Boolean(oCurrentQuestion) &&
+                    String(oCurrentQuestion.PolicyId || "") === sPolicyId &&
+                    String(oCurrentQuestion.QuestionId || "") === String(oQuestion.QuestionId || "") &&
+                    oCurrentQuestion.Status === "D";
+            });
             if (!aDrafts.length) {
+                MessageToast.show("No current draft questions are available to approve.");
                 return;
             }
             const sLabel = aDrafts.length === 1 ? "draft question" : "draft questions";
@@ -1200,22 +1307,31 @@ sap.ui.define([
                 emphasizedAction: "Approve All",
                 onClose: (sAction) => {
                     if (sAction === "Approve All") {
-                        this._approveDraftQuestions(aDrafts);
+                        this._approveDraftQuestions(aDrafts, sPolicyId);
                     }
                 }
             });
         },
 
-        async _approveDraftQuestions(aDrafts) {
-            const sPolicyId = this.getView().getModel("questions").getProperty("/selectedPolicyId");
+        async _approveDraftQuestions(aDrafts, sPolicyId) {
+            const oQuestions = this.getView().getModel("questions");
             let iApproved = 0;
+            let iSkipped = 0;
             try {
                 for (const oQuestion of aDrafts) {
+                    if (oQuestions.getProperty("/selectedPolicyId") !== sPolicyId) {
+                        throw new Error("The selected policy changed before approval completed.");
+                    }
                     const oContext = this._questionContexts.get(
-                        questionContextKey(oQuestion.PolicyId, oQuestion.QuestionId)
+                        questionContextKey(sPolicyId, oQuestion.QuestionId)
                     );
-                    if (!oContext) {
-                        throw new Error("Question " + oQuestion.QuestionId + " is no longer available.");
+                    const oCurrentQuestion = oContext && oContext.getObject();
+                    if (!oCurrentQuestion ||
+                        String(oCurrentQuestion.PolicyId || "") !== sPolicyId ||
+                        String(oCurrentQuestion.QuestionId || "") !== String(oQuestion.QuestionId || "") ||
+                        oCurrentQuestion.Status !== "D") {
+                        iSkipped += 1;
+                        continue;
                     }
                     const oAction = this.getOwnerComponent().getModel().bindContext(
                         POLICY_NAMESPACE + ".approveQuestion(...)",
@@ -1229,7 +1345,8 @@ sap.ui.define([
                     iApproved += 1;
                 }
                 await this._loadQuestions(sPolicyId);
-                MessageToast.show(iApproved + " questions approved successfully");
+                MessageToast.show(iApproved + " questions approved" +
+                    (iSkipped ? "; " + iSkipped + " stale or changed drafts skipped." : "."));
             } catch (oError) {
                 await this._loadQuestions(sPolicyId);
                 MessageBox.error(

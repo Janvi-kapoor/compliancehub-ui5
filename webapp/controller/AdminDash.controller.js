@@ -2,8 +2,9 @@ sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
-    "sap/m/MessageToast"
-], (Controller, JSONModel, MessageBox, MessageToast) => {
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/util/AdminCategory"
+], (Controller, JSONModel, MessageBox, MessageToast, AdminCategory) => {
     "use strict";
 
     const PAGE_SIZE = 250;
@@ -266,14 +267,28 @@ sap.ui.define([
                 this._router.navTo("RouteLogin", {}, true);
                 return;
             }
-            if (this._currentSection === sSection) {
+            const sScopeKey = AdminCategory.getSessionKey(oSession);
+            const bScopeChanged = this._sessionScope !== sScopeKey;
+            if (bScopeChanged) {
+                this._sessionScope = sScopeKey;
+                this._allEvaluationRows = [];
+                this._dashboardPolicies = [];
+                this._dateRange = null;
+                this._applyEvaluationDateFilter();
+                const oDateRange = this.byId("evaluationDateRange");
+                if (oDateRange) {
+                    oDateRange.setDateValue(null);
+                    oDateRange.setSecondDateValue(null);
+                }
+            }
+            if (this._currentSection === sSection && !bScopeChanged) {
                 return;
             }
             this._currentSection = sSection;
 
             const oAdmin = this.getView().getModel("admin");
             const bIsDemo = isLocalAdminPreview(oSession);
-            const sCategory = String(oSession.getProperty("/category") || "").trim();
+            const sCategory = AdminCategory.get(oSession);
             const mSections = {
                 dashboard: {
                     title: "Compliance Dashboard",
@@ -352,6 +367,16 @@ sap.ui.define([
                 oAdmin.setProperty("/loading", false);
                 return;
             }
+            const sCategoryKey = AdminCategory.normalize(sCategory);
+            const bIsSuperAdmin = sCategoryKey === "ALL";
+            if (!bIsSuperAdmin && !sCategoryKey) {
+                this._allEvaluationRows = [];
+                this._dashboardPolicies = [];
+                this._applyEvaluationDateFilter();
+                oAdmin.setProperty("/error", "The logged-in Admin has no assigned Category.");
+                oAdmin.setProperty("/loading", false);
+                return;
+            }
 
             const oEvaluationBinding = oModel.bindList(
                 "/Evaluation",
@@ -381,18 +406,19 @@ sap.ui.define([
                     return;
                 }
 
-                const sCategoryKey = String(sCategory || "").trim().toUpperCase();
                 const aPolicies = aPolicyContexts
                     .map((oContext) => oContext.getObject())
-                    .filter((oPolicy) => !sCategoryKey ||
-                        String(oPolicy.Category || "").trim().toUpperCase() === sCategoryKey);
+                    .filter((oPolicy) => AdminCategory.matches(
+                        oPolicy.Category,
+                        bIsSuperAdmin ? "ALL" : sCategoryKey
+                    ));
                 const mPolicies = new Map(aPolicies.map((oPolicy) => [
                     String(oPolicy.PolicyId),
                     oPolicy
                 ]));
                 const aEvaluations = aEvaluationContexts
                     .map((oContext) => oContext.getObject())
-                    .filter((oEvaluation) => !sCategoryKey ||
+                    .filter((oEvaluation) => bIsSuperAdmin ||
                         mPolicies.has(String(oEvaluation.PolicyId)));
                 const aRows = aEvaluations.map((oEvaluation) => {
                     const sEvalId = String(oEvaluation.EvalId || "");
@@ -423,7 +449,7 @@ sap.ui.define([
                     };
                 });
 
-                if (!sCategoryKey) {
+                if (bIsSuperAdmin) {
                     aRows.forEach((oRow) => {
                         if (!mPolicies.has(oRow.policyId)) {
                             mPolicies.set(oRow.policyId, {
@@ -601,7 +627,7 @@ sap.ui.define([
 
         onRefresh() {
             const oSession = this.getOwnerComponent().getModel("sessionModel");
-            this._loadData(String(oSession.getProperty("/category") || "").trim());
+            this._loadData(AdminCategory.get(oSession));
         },
 
         onAdminNavSelect(oEvent) {

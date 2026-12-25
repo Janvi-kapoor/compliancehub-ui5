@@ -3,8 +3,9 @@ sap.ui.define([
     "sap/ui/model/json/JSONModel",
     "sap/m/MessageBox",
     "sap/m/MessageToast",
-    "com/va/zvaadmindash/service/vendorNotifications"
-], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications) => {
+    "com/va/zvaadmindash/service/vendorNotifications",
+    "com/va/zvaadmindash/util/AdminCategory"
+], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications, AdminCategory) => {
     "use strict";
 
     const SVG_ICONS = {
@@ -62,6 +63,47 @@ sap.ui.define([
         const sHour = String(oDate.getHours()).padStart(2, "0");
         const sMinute = String(oDate.getMinutes()).padStart(2, "0");
         return sDay + " " + sMonth + ", " + sHour + ":" + sMinute;
+    }
+
+    function loginRequestError(oError) {
+        const oCause = oError && oError.cause || {};
+        const oResponse = oError && oError.response || oCause.response || {};
+        const iStatus = Number(oError && (oError.status || oError.statusCode) ||
+            oResponse.statusCode || oResponse.status || oCause.status || oCause.statusCode);
+        const sResponseText = String(
+            oError && (oError.responseText || oError.responseBody) ||
+            oResponse.responseText || oCause.responseText || oCause.responseBody || ""
+        ).trim();
+        let sDetail = "";
+
+        if (sResponseText) {
+            try {
+                const oPayload = JSON.parse(sResponseText);
+                const oODataError = oPayload && oPayload.error;
+                const vMessage = oODataError && oODataError.message;
+                sDetail = typeof vMessage === "string"
+                    ? vMessage
+                    : String(vMessage && (vMessage.value || vMessage.message) || "");
+                if (!sDetail && oODataError && oODataError.innererror &&
+                    Array.isArray(oODataError.innererror.errordetails)) {
+                    sDetail = String(
+                        oODataError.innererror.errordetails[0] &&
+                        oODataError.innererror.errordetails[0].message || ""
+                    );
+                }
+            } catch {
+                if (sResponseText.charAt(0) !== "<") {
+                    sDetail = sResponseText;
+                }
+            }
+        }
+
+        sDetail = sDetail ||
+            String(oResponse.statusText || oCause.message || oError && oError.message || "").trim() ||
+            "The SAP request failed without returning an error message.";
+        return "Sign-in lookup failed" +
+            (Number.isFinite(iStatus) && iStatus > 0 ? " (HTTP " + iStatus + ")" : "") +
+            ": " + sDetail.slice(0, 500);
     }
 
     return Controller.extend("com.va.zvaadmindash.controller.View1", {
@@ -298,33 +340,68 @@ sap.ui.define([
                 return;
             }
 
-            const sEscapedInput = sInput.replace(/'/g, "''");
             const sEntitySet = bIsAdmin ? "/Admin" : "/Vendors";
             const sIdField = bIsAdmin ? "AdminId" : "VendorId";
             const sSelect = bIsAdmin
                 ? "AdminId,Name,Email,Category,IsActive"
                 : "VendorId,VendorName,VendorType,Email,IsActive";
-            const sFilter = "IsActive eq 'X' and (" + sIdField + " eq '" + sEscapedInput +
-                "' or Email eq '" + sEscapedInput + "')";
+            const sEscapedInput = sInput.replace(/'/g, "''");
+            const sFilter = bIsAdmin
+                ? "IsActive eq 'X' and (" + sIdField + " eq '" + sEscapedInput +
+                    "' or Email eq '" + sEscapedInput + "')"
+                : "IsActive eq 'X' and (VendorId eq '" + sEscapedInput +
+                    "' or Email eq '" + sEscapedInput + "')";
+            const sNormalizedInput = sInput.trim().toUpperCase();
+            const findLoginRecord = (aContexts) =>
+                aContexts.map((oContext) => oContext.getObject()).find((oRecord) =>
+                    oRecord.IsActive === "X" &&
+                    [oRecord[sIdField], oRecord.Email].some((sValue) =>
+                        String(sValue || "").trim().toUpperCase() === sNormalizedInput
+                    )
+                );
             const iRequestId = (this._loginRequestId || 0) + 1;
             this._loginRequestId = iRequestId;
             if (this._loginBinding) {
                 this._loginBinding.destroy();
             }
-            const oBinding = oModel.bindList(sEntitySet, undefined, undefined, undefined, {
+            let oBinding = oModel.bindList(sEntitySet, undefined, undefined, undefined, {
                 $select: sSelect,
-                $filter: sFilter
+                $filter: sFilter,
+                $$groupId: "$direct"
             });
             this._loginBinding = oBinding;
             oApp.setProperty("/loginError", "");
             oApp.setProperty("/loginBusy", true);
 
             try {
-                const aContexts = await oBinding.requestContexts(0, 2);
+                let aContexts = await oBinding.requestContexts(0, 2);
+                let oRecord = findLoginRecord(aContexts) || null;
+
+                if (!oRecord) {
+                    oBinding.destroy();
+                    oBinding = oModel.bindList(sEntitySet, undefined, undefined, undefined, {
+                        $select: sSelect,
+                        $filter: "IsActive eq 'X'",
+                        $$groupId: "$direct"
+                    });
+                    this._loginBinding = oBinding;
+
+                    const iPageSize = 200;
+                    let iStart = 0;
+                    aContexts = [];
+                    while (true) {
+                        const aPage = await oBinding.requestContexts(iStart, iPageSize);
+                        aContexts.push.apply(aContexts, aPage);
+                        iStart += aPage.length;
+                        if (aPage.length < iPageSize) {
+                            break;
+                        }
+                    }
+                    oRecord = findLoginRecord(aContexts) || null;
+                }
                 if (iRequestId !== this._loginRequestId) {
                     return;
                 }
-                const oRecord = aContexts.length ? aContexts[0].getObject() : null;
                 if (!oRecord || oRecord.IsActive !== "X") {
                     oApp.setProperty("/loginError", "No active " + (bIsAdmin ? "Admin" : "Vendor") +
                         " record matches that ID or email.");
@@ -337,7 +414,7 @@ sap.ui.define([
                         adminId: String(oRecord.AdminId || ""),
                         name: String(oRecord.Name || ""),
                         email: String(oRecord.Email || ""),
-                        category: String(oRecord.Category || "").trim()
+                        category: AdminCategory.normalize(oRecord.Category)
                     }
                     : {
                         role: "VENDOR",
@@ -346,6 +423,8 @@ sap.ui.define([
                         vendorType: String(oRecord.VendorType || ""),
                         email: String(oRecord.Email || "")
                     };
+                oSession.sessionId = Date.now().toString(36) + "-" +
+                    Math.random().toString(36).slice(2);
                 this.getOwnerComponent().getModel("sessionModel").setData(oSession);
                 oApp.setProperty("/loginError", "");
                 if (bIsAdmin) {
@@ -365,12 +444,7 @@ sap.ui.define([
                 if (iRequestId !== this._loginRequestId) {
                     return;
                 }
-                const iStatus = oError && (oError.status ||
-                    (oError.response && oError.response.statusCode));
-                oApp.setProperty("/loginError",
-                    iStatus === 401 || iStatus === 403
-                        ? "The SAP backend requires authentication. Sign in to your SAP system, then try again."
-                        : "Sign-in could not be verified against SAP. Check the connection and try again.");
+                oApp.setProperty("/loginError", loginRequestError(oError));
                 this._setBackendState("error");
             } finally {
                 if (iRequestId === this._loginRequestId) {
@@ -404,7 +478,7 @@ sap.ui.define([
                     adminId: "PREVIEW",
                     name: "Admin Preview",
                     email: "admin@compliancehub.com",
-                    category: "IT"
+                    category: "ALL"
                 }
                 : {
                     role: "VENDOR",
@@ -414,6 +488,8 @@ sap.ui.define([
                     email: "",
                     demo: true
                 };
+            oSession.sessionId = Date.now().toString(36) + "-" +
+                Math.random().toString(36).slice(2);
             this.getOwnerComponent().getModel("sessionModel").setData(oSession);
             oApp.setProperty("/loginError", "");
             oApp.setProperty("/loginBusy", false);
@@ -446,9 +522,7 @@ sap.ui.define([
             const oModel = this._getServiceModel();
             const oSession = this.getOwnerComponent().getModel("sessionModel");
             const sVendorId = String(oApp.getProperty("/vendorId") || "");
-            const sVendorType = String(oSession && oSession.getProperty("/vendorType") || "")
-                .trim()
-                .toUpperCase();
+            const sVendorType = AdminCategory.normalize(oSession && oSession.getProperty("/vendorType"));
             const iRequestId = (this._policyRequestId || 0) + 1;
             this._policyRequestId = iRequestId;
 
@@ -529,8 +603,8 @@ sap.ui.define([
                 }
                 const aPolicies = aPolicyContexts.map((oContext) => oContext.getObject())
                     .filter((oPolicy) => {
-                        const sPolicyCategory = String(oPolicy.Category || "").trim().toUpperCase();
-                        const sTargetType = String(oPolicy.TargetType || "").trim().toUpperCase();
+                        const sPolicyCategory = AdminCategory.normalize(oPolicy.Category);
+                        const sTargetType = AdminCategory.normalize(oPolicy.TargetType);
                         const bTargetMatches = sTargetType === "ALL" ||
                             sTargetType === sVendorType ||
                             (sTargetType === "LOGISTICS" && sVendorType === "SAFETY");

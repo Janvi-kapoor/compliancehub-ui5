@@ -45,21 +45,18 @@
 
                     <HBox class="vaResultDetails">
                         <VBox class="vaResultDetailCell">
-                            <Text text="Vendor" class="vaResultDetailLabel"/>
-                            <Text text="{result>/vendorName} ({result>/vendorId})"
+                            <Text text="Total Questions" class="vaResultDetailLabel"/>
+                            <Text text="{result>/totalQues}"
                                 class="vaResultDetailValue"/>
                         </VBox>
                         <VBox class="vaResultDetailCell">
-                            <Text text="Attempt" class="vaResultDetailLabel"/>
-                            <Text text="{result>/attemptNo} of 3" class="vaResultDetailValue"/>
+                            <Text text="Answered" class="vaResultDetailLabel"/>
+                            <Text text="{result>/attemptedCount}" class="vaResultDetailValue"/>
                         </VBox>
                         <VBox class="vaResultDetailCell">
-                            <Text text="Submitted" class="vaResultDetailLabel"/>
-                            <Text text="{result>/submittedAt}" class="vaResultDetailValue"/>
-                        </VBox>
-                        <VBox class="vaResultDetailCell">
-                            <Text text="Reference ID" class="vaResultDetailLabel"/>
-                            <Text text="{result>/referenceId}" class="vaResultDetailValue"/>
+                            <Text text="Score" class="vaResultDetailLabel"/>
+                            <Text text="{result>/score} / {result>/totalQues}"
+                                class="vaResultDetailValue"/>
                         </VBox>
                     </HBox>
 
@@ -72,7 +69,7 @@
                         <Text text="{result>/resultMessage}" class="vaResultMessageText"/>
                     </HBox>
 
-                    <Text text="Your result has been saved and shared with the compliance team."
+                    <Text text="{result>/scoreSourceNote}"
                         class="vaResultSavedNote"/>
 
                     <HBox alignItems="Center" justifyContent="Center" wrap="Wrap"

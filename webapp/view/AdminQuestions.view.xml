@@ -66,7 +66,10 @@
                         class="vaQuestionStatusTab vaQuestionAllTab">
                         <customData>
                             <core:CustomData key="status" value="ALL"/>
-                            <core:CustomData key="count" value="{questions>/counts/total}" writeToDom="true"/>
+                            <core:CustomData
+                                key="count"
+                                value="{= String(${questions>/counts/total} || 0) }"
+                                writeToDom="true"/>
                             <core:CustomData
                                 key="active"
                                 value="{= ${questions>/statusFilter} === 'ALL' ? 'true' : 'false' }"
@@ -80,7 +83,10 @@
                         class="vaQuestionStatusTab vaQuestionDraftTab">
                         <customData>
                             <core:CustomData key="status" value="D"/>
-                            <core:CustomData key="count" value="{questions>/counts/draft}" writeToDom="true"/>
+                            <core:CustomData
+                                key="count"
+                                value="{= String(${questions>/counts/draft} || 0) }"
+                                writeToDom="true"/>
                             <core:CustomData
                                 key="active"
                                 value="{= ${questions>/statusFilter} === 'D' ? 'true' : 'false' }"
@@ -94,7 +100,10 @@
                         class="vaQuestionStatusTab vaQuestionApprovedTab">
                         <customData>
                             <core:CustomData key="status" value="A"/>
-                            <core:CustomData key="count" value="{questions>/counts/approved}" writeToDom="true"/>
+                            <core:CustomData
+                                key="count"
+                                value="{= String(${questions>/counts/approved} || 0) }"
+                                writeToDom="true"/>
                             <core:CustomData
                                 key="active"
                                 value="{= ${questions>/statusFilter} === 'A' ? 'true' : 'false' }"
@@ -108,7 +117,10 @@
                         class="vaQuestionStatusTab vaQuestionRejectedTab">
                         <customData>
                             <core:CustomData key="status" value="R"/>
-                            <core:CustomData key="count" value="{questions>/counts/rejected}" writeToDom="true"/>
+                            <core:CustomData
+                                key="count"
+                                value="{= String(${questions>/counts/rejected} || 0) }"
+                                writeToDom="true"/>
                             <core:CustomData
                                 key="active"
                                 value="{= ${questions>/statusFilter} === 'R' ? 'true' : 'false' }"
@@ -206,7 +218,10 @@
                         <ColumnListItem vAlign="Middle" class="vaQuestionRow">
                             <cells>
                                 <Text text="{questions>QuestionId}"/>
-                                <Text text="{questions>QuestionText}" class="vaQuestionTextCell"/>
+                                <Text
+                                    text="{questions>QuestionText}"
+                                    wrapping="true"
+                                    class="vaQuestionTextCell"/>
                                 <Text
                                     text="{questions>optionsPreview}"
                                     tooltip="{questions>optionsTooltip}"

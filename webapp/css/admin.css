@@ -1218,7 +1218,8 @@
 }
 
 .vaQuestionsTable .sapMListTblRow {
-    height: 56px;
+    height: auto;
+    min-height: 56px;
 }
 
 .vaQuestionsTable .sapMListTblCell .sapMText,
@@ -1228,8 +1229,15 @@
 }
 
 .vaQuestionsTable .sapMListTblCell .vaQuestionTextCell {
+    display: block;
+    overflow: visible;
     color: #0f294a;
     font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal !important;
+    word-wrap: break-word;
 }
 
 .vaQuestionOptionsCell.sapMText {
@@ -3215,7 +3223,8 @@
 }
 
 .vaQuestionsWorkspace .vaQuestionsTable .sapMListTblRow {
-    height: 56px;
+    height: auto;
+    min-height: 56px;
 }
 
 .vaQuestionsWorkspace .vaQuestionsTable .sapMListTblCell {

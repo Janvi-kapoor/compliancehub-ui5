@@ -116,7 +116,7 @@
                                         <customData>
                                             <core:CustomData
                                                 key="count"
-                                                value="{overdue>OverdueCount}"
+                                                value="{= String(${overdue>OverdueCount} || 0) }"
                                                 writeToDom="true"/>
                                         </customData>
                                     </Text>

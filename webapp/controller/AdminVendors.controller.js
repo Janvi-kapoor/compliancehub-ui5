@@ -1,8 +1,9 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
-    "sap/m/MessageToast"
-], (Controller, JSONModel, MessageToast) => {
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/util/AdminCategory"
+], (Controller, JSONModel, MessageToast, AdminCategory) => {
     "use strict";
 
     const PAGE_SIZE = 250;
@@ -49,9 +50,24 @@ sap.ui.define([
             }), "vendors");
             this._loaded = false;
             this._loading = false;
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            this._scopeKey = AdminCategory.getSessionKey(oSession);
+            this._requestId = 0;
         },
 
         onEnter() {
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sScopeKey = AdminCategory.getSessionKey(oSession);
+            if (this._scopeKey !== sScopeKey) {
+                this._scopeKey = sScopeKey;
+                this._requestId += 1;
+                this._loaded = false;
+                this._loading = false;
+                const oVendors = this.getView().getModel("vendors");
+                oVendors.setProperty("/rows", []);
+                oVendors.setProperty("/visibleRows", []);
+                this._applyFilters();
+            }
             if (!this._loaded && !this._loading) {
                 this._loadVendors();
             }
@@ -71,12 +87,22 @@ sap.ui.define([
             }
             const oVendors = this.getView().getModel("vendors");
             const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sAdminCategory = AdminCategory.get(oSession);
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
             if (isLocalAdminPreview(oSession)) {
                 this._loaded = true;
                 oVendors.setProperty("/rows", []);
                 oVendors.setProperty("/error", "");
                 oVendors.setProperty("/loading", false);
                 this._applyFilters();
+                return;
+            }
+            if (!bIsSuperAdmin && !sAdminCategory) {
+                this._loaded = false;
+                oVendors.setProperty("/rows", []);
+                oVendors.setProperty("/visibleRows", []);
+                oVendors.setProperty("/error", "The logged-in Admin has no assigned Category.");
+                oVendors.setProperty("/loading", false);
                 return;
             }
 
@@ -86,6 +112,7 @@ sap.ui.define([
                 return;
             }
 
+            const iRequestId = ++this._requestId;
             this._loading = true;
             oVendors.setProperty("/loading", true);
             oVendors.setProperty("/error", "");
@@ -98,21 +125,31 @@ sap.ui.define([
             );
             try {
                 const aContexts = await requestAllContexts(oBinding);
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
                 const aRows = aContexts.map((oContext) => {
                     const oVendor = oContext.getObject();
                     return Object.assign({}, oVendor, {
                         statusText: oVendor.IsActive === "X" ? "Active" : "Inactive"
                     });
                 });
-                oVendors.setProperty("/rows", aRows);
+                oVendors.setProperty("/rows", aRows.filter((oVendor) =>
+                    AdminCategory.matches(oVendor.VendorType, bIsSuperAdmin ? "ALL" : sAdminCategory)
+                ));
                 this._loaded = true;
                 this._applyFilters();
             } catch (oError) {
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
                 this._loaded = false;
                 oVendors.setProperty("/error", "Could not load vendors: " + errorMessage(oError));
             } finally {
-                this._loading = false;
-                oVendors.setProperty("/loading", false);
+                if (iRequestId === this._requestId) {
+                    this._loading = false;
+                    oVendors.setProperty("/loading", false);
+                }
                 oBinding.destroy();
             }
         },

@@ -1877,11 +1877,16 @@ li {
 }
 
 .vaQuizQuestionTitle.sapMTitle {
+    overflow: visible;
     margin: 0 0 24px;
     color: var(--va-ink);
     font-size: 30px;
     font-weight: 700;
     line-height: 1.45;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal !important;
+    word-wrap: break-word;
 }
 
 .vaQuizOptionRow.sapMFlexBox {
@@ -2143,13 +2148,14 @@ li {
     }
 
     .vaQuizStepDot.sapMBtn {
-        width: 29px;
+        width: 32px;
+        min-width: 32px;
     }
 
     .vaQuizStepDot .sapMBtnInner {
-        min-width: 26px;
-        min-height: 26px;
-        font-size: 10px;
+        min-width: 32px;
+        min-height: 32px;
+        font-size: 11px;
     }
 }
 
@@ -2532,11 +2538,28 @@ li {
     line-height: 1.35;
 }
 
-.vaQuizOptionList.sapMFlexBox {
+.vaQuizOptionList.sapMList {
     display: flex;
     flex-direction: column;
     gap: 10px;
     margin: 0 0 28px;
+    border: 0;
+    background: transparent;
+}
+
+.vaQuizOptionList .sapMLIB {
+    min-height: 56px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.vaQuizOptionList .sapMLIB.sapMLIBSelected {
+    background: transparent;
+}
+
+.vaQuizOptionList .sapMLIBContent {
+    padding: 0;
 }
 
 .zvaOptionRow.sapMFlexBox {
@@ -2631,32 +2654,6 @@ li {
     white-space: normal;
 }
 
-.zvaOptionHitTarget.sapMBtn {
-    position: absolute;
-    box-sizing: border-box;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 2;
-    width: auto;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-    pointer-events: auto;
-}
-
-.zvaOptionHitTarget .sapMBtnInner {
-    box-sizing: border-box;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    padding: 0;
-    border: 0 !important;
-    background: transparent !important;
-}
-
 .zvaOptionRow:focus-within {
     outline: 2px solid #60a5fa;
     outline-offset: 2px;
@@ -2713,10 +2710,10 @@ li {
 
 .vaQuizStepDot.sapMBtn {
     box-sizing: border-box;
-    flex: 0 0 28px;
-    width: 28px;
-    min-width: 28px;
-    height: 28px;
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
     margin: 0;
     border: 0 !important;
     background: transparent !important;
@@ -2727,11 +2724,11 @@ li {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 28px;
-    min-height: 28px;
-    width: 28px;
-    height: 28px;
-    padding: 0;
+    min-width: 32px;
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
+    padding: 0 2px;
     border: 1px solid #dbe3ee;
     border-radius: 50%;
     background: #f1f5f9;
@@ -2746,6 +2743,18 @@ li {
     color: #1d4ed8;
 }
 
+.vaQuizStepDot[data-answered="false"] .sapMBtnInner {
+    border-color: #94a3b8;
+    background: #fff;
+    color: #475569;
+}
+
+.vaQuizStepDot[data-answered="false"][data-current="true"] .sapMBtnInner {
+    border: 2px solid #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
 .vaQuizStepDot[data-answered="true"] .sapMBtnInner {
     border-color: #2563eb;
     background: #2563eb !important;
@@ -2754,6 +2763,10 @@ li {
 
 .vaQuizStepDot[data-answered="true"] .sapMBtnContent {
     color: #fff !important;
+}
+
+.vaQuizStepDot[data-current="true"] .sapMBtnInner {
+    box-shadow: 0 0 0 2px #bfdbfe;
 }
 
 .zvaBtnPrimary.sapMBtn {
@@ -3154,7 +3167,7 @@ li {
 .vaResultDetails.sapMFlexBox {
     box-sizing: border-box;
     display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px 22px;
     width: 100%;
     margin: 8px 0 20px;
@@ -3413,19 +3426,19 @@ li {
 
 .vaQuizStepDot.sapMBtn {
     box-sizing: border-box;
-    flex: 0 0 28px;
-    width: 28px;
-    min-width: 28px;
-    height: 28px;
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
 }
 
 .vaQuizStepDot .sapMBtnInner {
     box-sizing: border-box;
-    min-width: 28px;
-    width: 28px;
-    min-height: 28px;
-    height: 28px;
-    padding: 0;
+    min-width: 32px;
+    width: 32px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 2px;
 }
 
 .zvaInlineIconButton .sapMBtnInner {
@@ -3848,6 +3861,22 @@ body:has(.zvaConfirmModal.sapMDialogOpen) #sap-ui-blocklayer-popup.sapUiBLy {
 
     .vaQuizStepDots.sapMFlexBox {
         grid-row: 2;
+        gap: 1px;
+    }
+
+    .vaQuizStepDot.sapMBtn {
+        flex-basis: 30px;
+        width: 30px;
+        min-width: 30px;
+    }
+
+    .vaQuizStepDot .sapMBtnInner {
+        width: 30px;
+        min-width: 30px;
+        height: 30px;
+        min-height: 30px;
+        padding: 0;
+        font-size: 10px;
     }
 
     .vaQuizNextWrap.sapMFlexBox,
@@ -4018,3 +4047,4 @@ body:has(.zvaConfirmModal.sapMDialogOpen) #sap-ui-blocklayer-popup.sapUiBLy {
         justify-self: end;
     }
 }
+

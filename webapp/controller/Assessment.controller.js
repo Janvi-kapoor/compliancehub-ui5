@@ -7,6 +7,8 @@ sap.ui.define([
 ], (Controller, JSONModel, MessageBox, MessageToast, vendorNotifications) => {
     "use strict";
 
+    const SERVICE_NAMESPACE = "com.sap.gateway.srvd.zui_va_compliance.v0001";
+
     const ASSESSMENT_DURATION_SECONDS = 10 * 60;
     const QUESTION_COUNT = 10;
 
@@ -45,10 +47,13 @@ sap.ui.define([
                 error: "",
                 questionsLoaded: false,
                 policyId: "",
+                passScore: null,
                 policyTitle: "",
                 policyPillText: "",
+                questionCount: 0,
                 questions: [],
                 currentQuestion: null,
+                currentQuestionAnswered: false,
                 currentQuestionIndex: 0,
                 questionNumber: 1,
                 steps: [],
@@ -83,7 +88,6 @@ sap.ui.define([
             this._clearTimer();
             this._removeNavigationGuards();
             this._destroyBindings();
-            this._correctAnswers = null;
             vendorNotifications.destroy(this);
         },
 
@@ -134,7 +138,6 @@ sap.ui.define([
             this._clearTimer();
             this._removeNavigationGuards();
             this._destroyBindings();
-            this._correctAnswers = null;
             const oQuiz = this.getView().getModel("quiz");
             const oModel = this.getView().getModel();
             const iRequestId = (this._requestId || 0) + 1;
@@ -145,10 +148,13 @@ sap.ui.define([
                 error: "",
                 questionsLoaded: false,
                 policyId: sPolicyId,
+                passScore: null,
                 policyTitle: "",
                 policyPillText: "Policy ID: " + sPolicyId,
+                questionCount: 0,
                 questions: [],
                 currentQuestion: null,
+                currentQuestionAnswered: false,
                 currentQuestionIndex: 0,
                 questionNumber: 1,
                 steps: [],
@@ -184,7 +190,8 @@ sap.ui.define([
                 {
                     $select: "VendorId,PolicyId,AttemptNo,ResultStatus",
                     $filter: "VendorId eq '" + sVendorKey +
-                        "' and PolicyId eq '" + sPolicyKey + "'"
+                        "' and PolicyId eq '" + sPolicyKey + "'",
+                    $$groupId: "$direct"
                 }
             );
             this._bindings = [oEvaluationsBinding];
@@ -212,7 +219,10 @@ sap.ui.define([
                 const oPolicyBinding = oModel.bindContext(
                     "/Policy('" + sPolicyKey + "')",
                     undefined,
-                    { $select: "PolicyId,Title" }
+                    {
+                        $select: "PolicyId,Title,PassScore",
+                        $$groupId: "$direct"
+                    }
                 );
                 // VendorQuestion is the backend's approved-only, vendor-safe projection.
                 const oQuestionBinding = oModel.bindList(
@@ -222,7 +232,8 @@ sap.ui.define([
                     undefined,
                     {
                         $select: "PolicyId,QuestionId,QuestionText,OptionA,OptionB,OptionC,OptionD,Difficulty",
-                        $filter: "PolicyId eq '" + sPolicyKey + "'"
+                        $filter: "PolicyId eq '" + sPolicyKey + "'",
+                        $$groupId: "$direct"
                     }
                 );
                 this._bindings.push(oPolicyBinding, oQuestionBinding);
@@ -237,8 +248,7 @@ sap.ui.define([
                     throw new Error("The requested policy was not found.");
                 }
 
-                this._correctAnswers = {};
-                const aRandomized = shuffle(aQuestionContexts.map((oContext) => {
+                const aAvailableQuestions = shuffle(aQuestionContexts.map((oContext) => {
                     const oQuestion = oContext.getObject();
                     const aOptionKeys = ["A", "B", "C", "D"];
                     const aOptionValues = [
@@ -261,16 +271,15 @@ sap.ui.define([
                             };
                         })
                     };
-                })).slice(0, QUESTION_COUNT);
-
-                if (aRandomized.length !== QUESTION_COUNT) {
-                    throw new Error(
-                        "This policy has " + aRandomized.length +
-                        " available questions. A 10-question assessment cannot be started."
-                    );
+                }));
+                if (!aAvailableQuestions.length) {
+                    throw new Error("No approved questions are available for this policy.");
                 }
+                const aRandomized = aAvailableQuestions.slice(0, QUESTION_COUNT);
 
                 oQuiz.setProperty("/policyTitle", oPolicy.Title || "");
+                oQuiz.setProperty("/passScore", Number(oPolicy.PassScore));
+                oQuiz.setProperty("/questionCount", aRandomized.length);
                 oQuiz.setProperty(
                     "/policyPillText",
                     "Policy ID: " + sPolicyId + " · " + toSentenceCase(oPolicy.Title || "")
@@ -296,7 +305,8 @@ sap.ui.define([
                 const sError = oError && oError.message ? oError.message : String(oError);
                 const bAuthenticationRequired = iStatus === 401 || iStatus === 403 ||
                     /unauthorized|forbidden|authentication|\b401\b|\b403\b/i.test(sError);
-                const bAvailabilityError = /not found|available questions|cannot be started/i.test(sError);
+                const bAvailabilityError =
+                    /not found|approved questions|available questions|cannot be started/i.test(sError);
                 oQuiz.setProperty(
                     "/error",
                     bAuthenticationRequired
@@ -316,11 +326,13 @@ sap.ui.define([
         _showQuestion(iQuestionIndex) {
             const oQuiz = this.getView().getModel("quiz");
             const aQuestions = oQuiz.getProperty("/questions") || [];
-            if (iQuestionIndex < 0 || iQuestionIndex >= aQuestions.length) {
+            const iQuestionCount = aQuestions.length;
+            if (iQuestionIndex < 0 || iQuestionIndex >= iQuestionCount) {
                 return;
             }
 
             const aAnswers = oQuiz.getProperty("/answers") || {};
+            const oCurrentQuestion = aQuestions[iQuestionIndex];
             const aUpdatedQuestions = aQuestions.map((oQuestion) => {
                 const sSelectedOption = aAnswers[oQuestion.id];
                 return {
@@ -342,28 +354,41 @@ sap.ui.define([
             oQuiz.setProperty("/questions", aUpdatedQuestions);
             oQuiz.setProperty("/steps", aSteps);
             oQuiz.setProperty("/currentQuestion", aUpdatedQuestions[iQuestionIndex]);
+            oQuiz.setProperty(
+                "/currentQuestionAnswered",
+                Boolean(aAnswers[oCurrentQuestion.id])
+            );
             oQuiz.setProperty("/currentQuestionIndex", iQuestionIndex);
             oQuiz.setProperty("/questionNumber", iQuestionIndex + 1);
-            oQuiz.setProperty("/answeredCount", Object.keys(aAnswers).length);
-            oQuiz.setProperty("/progressPercent", Math.round((iQuestionIndex + 1) * 100 / QUESTION_COUNT));
-            oQuiz.setProperty("/isLastQuestion", iQuestionIndex === QUESTION_COUNT - 1);
+            oQuiz.setProperty("/questionCount", iQuestionCount);
+            oQuiz.setProperty("/answeredCount", aQuestions.filter((oQuestion) =>
+                Boolean(aAnswers[oQuestion.id])
+            ).length);
+            oQuiz.setProperty("/progressPercent", Math.round((iQuestionIndex + 1) * 100 / iQuestionCount));
+            oQuiz.setProperty("/isLastQuestion", iQuestionIndex === iQuestionCount - 1);
             oQuiz.setProperty("/canGoPrevious", iQuestionIndex > 0);
         },
 
         _saveAnswer(sQuestionId, sOptionKey) {
             const oQuiz = this.getView().getModel("quiz");
+            const sNormalizedOptionKey = String(sOptionKey || "").trim().toUpperCase();
             if (oQuiz.getProperty("/expired") || oQuiz.getProperty("/submitting") ||
-                !sQuestionId || !/^[A-D]$/.test(sOptionKey)) {
+                !sQuestionId || !/^[A-D]$/.test(sNormalizedOptionKey)) {
                 return;
             }
             const aAnswers = { ...(oQuiz.getProperty("/answers") || {}) };
-            aAnswers[sQuestionId] = sOptionKey;
+            aAnswers[sQuestionId] = sNormalizedOptionKey;
             oQuiz.setProperty("/answers", aAnswers);
+            const aQuestions = oQuiz.getProperty("/questions") || [];
+            oQuiz.setProperty("/answeredCount", aQuestions.filter((oQuestion) =>
+                Boolean(aAnswers[oQuestion.id])
+            ).length);
             this._showQuestion(oQuiz.getProperty("/currentQuestionIndex"));
         },
 
         onSelectOption(oEvent) {
-            const oContext = oEvent.getSource().getBindingContext("quiz");
+            const oItem = oEvent.getParameter("listItem") || oEvent.getSource();
+            const oContext = oItem.getBindingContext("quiz");
             const oOption = oContext && oContext.getObject();
             const oQuestion = this.getView().getModel("quiz").getProperty("/currentQuestion");
             if (oOption && oQuestion) {
@@ -405,7 +430,8 @@ sap.ui.define([
             if (oQuiz.getProperty("/submitting") || oQuiz.getProperty("/blocked")) {
                 return;
             }
-            const iUnanswered = QUESTION_COUNT - oQuiz.getProperty("/answeredCount");
+            const iQuestionCount = (oQuiz.getProperty("/questions") || []).length;
+            const iUnanswered = Math.max(0, iQuestionCount - oQuiz.getProperty("/answeredCount"));
             MessageBox.confirm(
                 "You have " + iUnanswered + " unanswered question" +
                     (iUnanswered === 1 ? "" : "s") + ". Submit this assessment?",
@@ -445,35 +471,68 @@ sap.ui.define([
             const sVendorId = oAppModel.getProperty("/vendorId");
             const sPolicyId = oQuiz.getProperty("/policyId");
             const aQuestions = oQuiz.getProperty("/questions") || [];
+            const iTotalQuestions = aQuestions.length;
             const mAnswers = oQuiz.getProperty("/answers") || {};
-            const mCorrectAnswers = this._correctAnswers || {};
+            const iAttemptedCount = aQuestions.filter((oQuestion) =>
+                Boolean(mAnswers[oQuestion.id])
+            ).length;
             oQuiz.setProperty("/submitting", true);
-            // TODO: move scoring to a RAP action.
-            const iScore = aQuestions.reduce((iTotal, oQuestion) =>
-                iTotal + (mAnswers[oQuestion.id] &&
-                    mAnswers[oQuestion.id] === mCorrectAnswers[oQuestion.id] ? 1 : 0), 0);
 
             let oEvaluationBinding;
+            let oSubmitAction;
             try {
                 const oModel = this.getView().getModel();
                 if (!oModel) {
                     throw new Error("The SAP OData service is not available.");
                 }
 
-                oEvaluationBinding = oModel.bindList("/Evaluations");
+                const iCorrectCount = await this._countCorrectAnswers(
+                    oModel,
+                    sPolicyId,
+                    aQuestions,
+                    mAnswers
+                );
+                const nPassScore = Number(oQuiz.getProperty("/passScore"));
+                if (!Number.isFinite(nPassScore) || nPassScore < 0 || nPassScore > 100) {
+                    throw new Error("The policy has no valid pass-score threshold.");
+                }
+                const nScorePercentage = iTotalQuestions
+                    ? iCorrectCount * 100 / iTotalQuestions
+                    : 0;
+                oEvaluationBinding = oModel.bindList(
+                    "/Evaluation",
+                    undefined,
+                    undefined,
+                    undefined,
+                    { $$updateGroupId: "$direct" }
+                );
                 const oEvaluationContext = oEvaluationBinding.create({
                     VendorId: sVendorId,
-                    PolicyId: sPolicyId,
-                    Score: iScore,
-                    TotalQues: aQuestions.length
+                    PolicyId: sPolicyId
                 });
                 await oEvaluationContext.created();
 
-                const sEvalUuid = oEvaluationContext.getProperty("EvalUuid");
+                const sEvalUuid = String(oEvaluationContext.getProperty("EvalId") || "");
                 if (!sEvalUuid) {
                     throw new Error("The backend did not return an evaluation ID.");
                 }
 
+                oSubmitAction = oModel.bindContext(
+                    SERVICE_NAMESPACE + ".submitAssessment(...)",
+                    oEvaluationContext
+                );
+                await oSubmitAction.execute("$direct");
+                oAppModel.setProperty("/lastAssessmentSummary", {
+                    evalId: sEvalUuid,
+                    vendorId: sVendorId,
+                    policyId: sPolicyId,
+                    attemptedCount: iAttemptedCount,
+                    totalQuestions: iTotalQuestions,
+                    correctCount: iCorrectCount,
+                    scorePercentage: nScorePercentage,
+                    passScore: nPassScore,
+                    clientScored: true
+                });
                 this._clearTimer();
                 this._allowExit = true;
                 this._removeNavigationGuards();
@@ -484,10 +543,64 @@ sap.ui.define([
                     styleClass: "zvaExitConfirm"
                 });
             } finally {
+                if (oSubmitAction) {
+                    oSubmitAction.destroy();
+                }
                 if (oEvaluationBinding) {
                     oEvaluationBinding.destroy();
                 }
                 oQuiz.setProperty("/submitting", false);
+            }
+        },
+
+        async _countCorrectAnswers(oModel, sPolicyId, aQuestions, mAnswers) {
+            const aBindings = [];
+            let iCorrectCount = 0;
+            try {
+                await Promise.all(aQuestions.map(async (oQuestion) => {
+                    const sQuestionId = String(oQuestion.id || "");
+                    const sQuestionPath = "/AdminQuestion(PolicyId='" +
+                        escapeODataLiteral(sPolicyId) + "',QuestionId='" +
+                        escapeODataLiteral(sQuestionId) + "')";
+                    const oQuestionBinding = oModel.bindContext(
+                        sQuestionPath,
+                        undefined,
+                        {
+                            $select: "QuestionId,Status,CorrectOption",
+                            $$groupId: "$direct"
+                        }
+                    );
+                    aBindings.push(oQuestionBinding);
+                    const oAdminQuestion = await oQuestionBinding.requestObject();
+                    if (!oAdminQuestion ||
+                        String(oAdminQuestion.Status || "").trim().toUpperCase() !== "A") {
+                        throw new Error(
+                            "The answer key for question " + sQuestionId +
+                            " is unavailable. No evaluation was submitted."
+                        );
+                    }
+
+                    const sCorrectKey = String(oAdminQuestion.CorrectOption || "")
+                        .trim()
+                        .toUpperCase();
+                    const sSelectedKey = String(mAnswers[sQuestionId] || "")
+                        .trim()
+                        .toUpperCase();
+                    if (!/^[A-D]$/.test(sCorrectKey) ||
+                        (sSelectedKey && !/^[A-D]$/.test(sSelectedKey))) {
+                        throw new Error(
+                            "Question " + sQuestionId +
+                            " has an invalid answer key or selected option."
+                        );
+                    }
+
+                    if (sSelectedKey && sSelectedKey === sCorrectKey) {
+                        iCorrectCount += 1;
+                    }
+                }));
+                return iCorrectCount;
+            } finally {
+                aBindings.forEach((oBinding) => oBinding.destroy());
             }
         },
 

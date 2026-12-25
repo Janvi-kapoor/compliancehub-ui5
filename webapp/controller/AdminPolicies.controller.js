@@ -5,8 +5,9 @@ sap.ui.define([
     "sap/ui/model/FilterOperator",
     "sap/ui/core/Fragment",
     "sap/m/MessageBox",
-    "sap/m/MessageToast"
-], (Controller, JSONModel, Filter, FilterOperator, Fragment, MessageBox, MessageToast) => {
+    "sap/m/MessageToast",
+    "com/va/zvaadmindash/util/AdminCategory"
+], (Controller, JSONModel, Filter, FilterOperator, Fragment, MessageBox, MessageToast, AdminCategory) => {
     "use strict";
 
     const PAGE_SIZE = 250;
@@ -23,8 +24,6 @@ sap.ui.define([
         "IsActive",
         "IsDeleted"
     ].join(",");
-    const CATEGORY_VALUES = ["IT", "HR", "FIN", "SAFETY", "LOGISTICS"];
-
     function isLocalAdminPreview(oSession) {
         const sHostname = window.location.hostname;
         const bLocalHost = sHostname === "localhost" ||
@@ -93,17 +92,12 @@ sap.ui.define([
     return Controller.extend("com.va.zvaadmindash.controller.AdminPolicies", {
         onInit() {
             const oSession = this.getOwnerComponent().getModel("sessionModel");
-            const sSessionCategory = String(oSession && oSession.getProperty("/category") || "").trim();
-            const bIsSuperAdmin = sSessionCategory.toUpperCase() === "ALL";
-            const sAdminCategory = bIsSuperAdmin ? "" : sSessionCategory.toUpperCase();
-            const aCategoryKeys = Array.from(new Set(CATEGORY_VALUES.concat(sAdminCategory ? [sAdminCategory] : [])));
-            const aCategories = [{ key: "ALL", text: "All categories" }].concat(
-                aCategoryKeys.map((sCategory) => ({ key: sCategory, text: sCategory }))
-            );
-            const aFormCategories = aCategoryKeys.map((sCategory) => ({
-                key: sCategory,
-                text: sCategory
-            }));
+            const sAdminCategory = AdminCategory.get(oSession);
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
+            const aCategories = [{ key: "ALL", text: "All categories" }];
+            if (!bIsSuperAdmin && sAdminCategory) {
+                aCategories.push({ key: sAdminCategory, text: sAdminCategory });
+            }
 
             this.getView().setModel(new JSONModel({
                 rows: [],
@@ -133,11 +127,13 @@ sap.ui.define([
                 PassScore: 70,
                 VersionNo: "v1.0",
                 categoryEditable: bIsSuperAdmin,
-                categories: aFormCategories
+                categories: []
             }), "policyForm");
             this._contexts = new Map();
             this._loaded = false;
             this._loading = false;
+            this._scopeKey = AdminCategory.getSessionKey(oSession);
+            this._requestId = 0;
         },
 
         onExit() {
@@ -152,12 +148,46 @@ sap.ui.define([
         },
 
         onEnter() {
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sScopeKey = AdminCategory.getSessionKey(oSession);
+            if (this._scopeKey !== sScopeKey) {
+                this._scopeKey = sScopeKey;
+                this._requestId += 1;
+                this._loaded = false;
+                this._loading = false;
+                this._contexts.clear();
+                if (this._listBinding) {
+                    this._listBinding.destroy();
+                    this._listBinding = null;
+                }
+                if (this._dialog) {
+                    this._dialog.close();
+                }
+                this.getView().getModel("policies").setProperty("/rows", []);
+                this.getView().getModel("policies").setProperty("/visibleRows", []);
+                this.getView().getModel("policies").setProperty("/selectedPolicyId", "");
+                this.getView().getModel("policyForm").setProperty("/categories", []);
+                this._applyFilters();
+            }
+            const sAdminCategory = AdminCategory.get(oSession);
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
+            const oPolicies = this.getView().getModel("policies");
+            oPolicies.setProperty("/adminCategory", bIsSuperAdmin ? "" : sAdminCategory);
+            oPolicies.setProperty("/isSuperAdmin", bIsSuperAdmin);
+            oPolicies.setProperty("/categoryLocked", !bIsSuperAdmin);
+            oPolicies.setProperty("/categoryFilter", bIsSuperAdmin ? "ALL" : sAdminCategory);
+            this.getView().getModel("policyForm").setProperty("/categoryEditable", bIsSuperAdmin);
+            if (!bIsSuperAdmin) {
+                this.getView().getModel("policyForm").setProperty("/Category", sAdminCategory);
+            }
             if (!this._loaded && !this._loading) {
                 this._loadPolicies();
             }
         },
 
         onRefresh() {
+            this._requestId += 1;
+            this._loading = false;
             this._loadPolicies();
         },
 
@@ -172,6 +202,8 @@ sap.ui.define([
             const oModel = this.getOwnerComponent().getModel();
             const oPolicies = this.getView().getModel("policies");
             const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sAdminCategory = AdminCategory.get(oSession);
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
 
             if (isLocalAdminPreview(oSession)) {
                 this._loaded = true;
@@ -181,7 +213,17 @@ sap.ui.define([
                 this._applyFilters();
                 return;
             }
+            if (!bIsSuperAdmin && !sAdminCategory) {
+                this._loaded = false;
+                this._contexts.clear();
+                oPolicies.setProperty("/rows", []);
+                oPolicies.setProperty("/visibleRows", []);
+                oPolicies.setProperty("/error", "The logged-in Admin has no assigned Category.");
+                oPolicies.setProperty("/loading", false);
+                return;
+            }
 
+            const iRequestId = ++this._requestId;
             this._loading = true;
             oPolicies.setProperty("/loading", true);
             oPolicies.setProperty("/error", "");
@@ -192,10 +234,6 @@ sap.ui.define([
                 this._listBinding = null;
             }
             const aFilters = [new Filter("IsDeleted", FilterOperator.NE, "X")];
-            const sAdminCategory = oPolicies.getProperty("/adminCategory");
-            if (sAdminCategory) {
-                aFilters.push(new Filter("Category", FilterOperator.EQ, sAdminCategory));
-            }
             const oBinding = oModel.bindList(
                 "/Policy",
                 null,
@@ -206,12 +244,31 @@ sap.ui.define([
                 { $select: POLICY_SELECT }
             );
             this._listBinding = oBinding;
+            let oAdminBinding;
             let bLoadSucceeded = false;
 
             try {
-                const aContexts = await requestAllContexts(oBinding);
+                if (bIsSuperAdmin) {
+                    oAdminBinding = oModel.bindList(
+                        "/Admin",
+                        null,
+                        null,
+                        [new Filter("IsActive", FilterOperator.EQ, "X")],
+                        { $select: "Category" }
+                    );
+                }
+                const [aContexts, aAdminContexts] = await Promise.all([
+                    requestAllContexts(oBinding),
+                    oAdminBinding ? requestAllContexts(oAdminBinding) : Promise.resolve([])
+                ]);
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
                 const aRows = aContexts.map((oContext) => {
                     const oPolicy = oContext.getObject();
+                    if (!AdminCategory.matches(oPolicy.Category, bIsSuperAdmin ? "ALL" : sAdminCategory)) {
+                        return null;
+                    }
                     this._contexts.set(oPolicy.PolicyId, oContext);
                     return Object.assign({}, oPolicy, {
                         passScoreLabel: oPolicy.RiskLevel === "LOW"
@@ -219,18 +276,44 @@ sap.ui.define([
                             : String(oPolicy.PassScore) + "%",
                         statusText: oPolicy.IsActive === "X" ? "Active" : "Inactive"
                     });
+                }).filter(Boolean);
+                const mCategories = new Map();
+                aRows.concat(aAdminContexts.map((oContext) => oContext.getObject())).forEach((oItem) => {
+                    const sCategory = AdminCategory.normalize(oItem.Category);
+                    if (sCategory && sCategory !== "ALL") {
+                        mCategories.set(sCategory, { key: sCategory, text: sCategory });
+                    }
                 });
+                if (!bIsSuperAdmin && sAdminCategory) {
+                    mCategories.set(sAdminCategory, { key: sAdminCategory, text: sAdminCategory });
+                }
+                const aFormCategories = Array.from(mCategories.values())
+                    .sort((oFirst, oSecond) => oFirst.text.localeCompare(oSecond.text));
+                oPolicies.setProperty("/categories", [
+                    ...(bIsSuperAdmin ? [{ key: "ALL", text: "All categories" }] : []),
+                    ...aFormCategories
+                ]);
                 oPolicies.setProperty("/rows", aRows);
+                this.getView().getModel("policyForm").setProperty("/categories", aFormCategories);
                 this._loaded = true;
                 bLoadSucceeded = true;
                 this._applyFilters();
             } catch (oError) {
+                if (iRequestId !== this._requestId) {
+                    return;
+                }
                 this._loaded = false;
                 oPolicies.setProperty("/error", "Could not load policies: " + errorMessage(oError));
             } finally {
-                this._loading = false;
-                oPolicies.setProperty("/loading", false);
-                if (!bLoadSucceeded && this._listBinding === oBinding) {
+                if (iRequestId === this._requestId) {
+                    this._loading = false;
+                    oPolicies.setProperty("/loading", false);
+                }
+                if (oAdminBinding) {
+                    oAdminBinding.destroy();
+                }
+                if (iRequestId === this._requestId &&
+                    !bLoadSucceeded && this._listBinding === oBinding) {
                     oBinding.destroy();
                     this._listBinding = null;
                 }
@@ -240,7 +323,9 @@ sap.ui.define([
         _applyFilters() {
             const oPolicies = this.getView().getModel("policies");
             const sQuery = String(oPolicies.getProperty("/search") || "").trim().toLowerCase();
-            const sAdminCategory = oPolicies.getProperty("/adminCategory");
+            const sAdminCategory = AdminCategory.isSuperAdmin(
+                this.getOwnerComponent().getModel("sessionModel")
+            ) ? "ALL" : AdminCategory.normalize(oPolicies.getProperty("/adminCategory"));
             const sCategory = oPolicies.getProperty("/categoryFilter") || "ALL";
             const sRisk = oPolicies.getProperty("/riskFilter") || "ALL";
             const sStatus = oPolicies.getProperty("/statusFilter") || "ALL";
@@ -249,9 +334,9 @@ sap.ui.define([
                 const bMatchesSearch = !sQuery ||
                     String(oRow.Title || "").toLowerCase().includes(sQuery) ||
                     String(oRow.PolicyId || "").toLowerCase().includes(sQuery);
-                const bMatchesCategory = sAdminCategory
-                    ? oRow.Category === sAdminCategory
-                    : sCategory === "ALL" || oRow.Category === sCategory;
+                const bMatchesCategory = AdminCategory.matches(oRow.Category, sAdminCategory) &&
+                    (sAdminCategory === "ALL" ? sCategory === "ALL" ||
+                        AdminCategory.normalize(oRow.Category) === AdminCategory.normalize(sCategory) : true);
                 const bMatchesRisk = sRisk === "ALL" || oRow.RiskLevel === sRisk;
                 const bMatchesStatus = sStatus === "ALL" ||
                     (sStatus === "ACTIVE" && oRow.IsActive === "X") ||
@@ -269,8 +354,9 @@ sap.ui.define([
 
         async onNewPolicy() {
             const oPolicies = this.getView().getModel("policies");
-            const sCategory = oPolicies.getProperty("/adminCategory");
-            const bIsSuperAdmin = oPolicies.getProperty("/isSuperAdmin");
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const sCategory = AdminCategory.get(oSession);
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
             if (!bIsSuperAdmin && !sCategory) {
                 MessageBox.error("Your Admin account has no assigned category. Contact an administrator before creating policies.");
                 return;
@@ -281,7 +367,7 @@ sap.ui.define([
                 PolicyId: "",
                 Title: "",
                 Description: "",
-                Category: sCategory,
+                Category: bIsSuperAdmin ? "" : sCategory,
                 RiskLevel: "HIGH",
                 TargetType: "ALL",
                 PassScore: 70,
@@ -295,10 +381,15 @@ sap.ui.define([
         async onEditPolicy(oEvent) {
             const oRow = oEvent.getSource().getBindingContext("policies").getObject();
             const oPolicies = this.getView().getModel("policies");
-            const bIsSuperAdmin = oPolicies.getProperty("/isSuperAdmin");
-            const sAdminCategory = oPolicies.getProperty("/adminCategory");
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
+            const sAdminCategory = AdminCategory.get(oSession);
             if (!bIsSuperAdmin && !sAdminCategory) {
                 MessageBox.error("Your Admin account has no assigned category. Contact an administrator before editing policies.");
+                return;
+            }
+            if (!AdminCategory.matches(oRow.Category, bIsSuperAdmin ? "ALL" : sAdminCategory)) {
+                MessageBox.error("You can only edit policies in your assigned category.");
                 return;
             }
             this.getView().getModel("policyForm").setData({
@@ -307,7 +398,7 @@ sap.ui.define([
                 PolicyId: oRow.PolicyId,
                 Title: oRow.Title,
                 Description: oRow.Description,
-                Category: bIsSuperAdmin ? oRow.Category : sAdminCategory,
+                Category: oRow.Category,
                 RiskLevel: oRow.RiskLevel,
                 TargetType: oRow.TargetType,
                 PassScore: oRow.PassScore,
@@ -353,13 +444,14 @@ sap.ui.define([
             const oFormModel = this.getView().getModel("policyForm");
             const oForm = oFormModel.getData();
             const oPoliciesModel = this.getView().getModel("policies");
-            const bIsSuperAdmin = oPoliciesModel.getProperty("/isSuperAdmin");
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
             const sPolicyId = String(oForm.PolicyId || "").trim();
             const sTitle = String(oForm.Title || "").trim();
             const sDescription = String(oForm.Description || "").trim();
-            const sAdminCategory = String(oPoliciesModel.getProperty("/adminCategory") || "").trim();
+            const sAdminCategory = AdminCategory.get(oSession);
             const sCategory = bIsSuperAdmin
-                ? String(oForm.Category || "").trim().toUpperCase()
+                ? AdminCategory.normalize(oForm.Category)
                 : sAdminCategory;
             const sRiskLevel = String(oForm.RiskLevel || "").trim();
             const sTargetType = String(oForm.TargetType || "").trim();
@@ -380,15 +472,11 @@ sap.ui.define([
             }
             if (bIsSuperAdmin) {
                 const aAllowedCategories = (oFormModel.getProperty("/categories") || [])
-                    .map((oCategory) => oCategory.key);
+                    .map((oCategory) => AdminCategory.normalize(oCategory.key));
                 if (aAllowedCategories.indexOf(sCategory) < 0) {
                     MessageBox.error("Select a valid policy category.");
                     return;
                 }
-            }
-            if (sAdminCategory && sCategory !== sAdminCategory) {
-                MessageBox.error("You can only manage policies in your assigned category.");
-                return;
             }
             if (sRiskLevel !== "LOW" && sRiskLevel !== "HIGH") {
                 MessageBox.error("Select a valid risk level: LOW or HIGH.");
@@ -408,7 +496,6 @@ sap.ui.define([
             const mPolicy = {
                 Title: sTitle,
                 Description: sDescription,
-                Category: sCategory,
                 RiskLevel: sRiskLevel,
                 TargetType: sTargetType,
                 PassScore: nPassScore,
@@ -421,6 +508,16 @@ sap.ui.define([
                     if (!oContext) {
                         throw new Error("The selected policy is no longer available. Refresh and try again.");
                     }
+                    const oExistingPolicy = oContext.getObject();
+                    if (!AdminCategory.matches(
+                        oExistingPolicy.Category,
+                        bIsSuperAdmin ? "ALL" : sAdminCategory
+                    )) {
+                        throw new Error("You can only edit policies in your assigned category.");
+                    }
+                    if (bIsSuperAdmin) {
+                        mPolicy.Category = sCategory;
+                    }
                     await Promise.all(Object.keys(mPolicy).map((sProperty) =>
                         oContext.setProperty(sProperty, mPolicy[sProperty])
                     ));
@@ -432,7 +529,7 @@ sap.ui.define([
                             PolicyId: sPolicyId,
                             IsActive: "",
                             IsDeleted: ""
-                        }, mPolicy));
+                        }, mPolicy, { Category: sCategory }));
                         await oCreatedContext.created();
                     } finally {
                         oBinding.destroy();
@@ -525,8 +622,16 @@ sap.ui.define([
 
         async _executePolicyAction(oEvent, sAction) {
             const oRow = oEvent.getSource().getBindingContext("policies").getObject();
-            if (isLocalAdminPreview(this.getOwnerComponent().getModel("sessionModel"))) {
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
+            if (isLocalAdminPreview(oSession)) {
                 MessageToast.show("Preview mode is read-only.");
+                return;
+            }
+            const bIsSuperAdmin = AdminCategory.isSuperAdmin(oSession);
+            const sAdminCategory = AdminCategory.get(oSession);
+            if (!bIsSuperAdmin && (!sAdminCategory ||
+                !AdminCategory.matches(oRow.Category, sAdminCategory))) {
+                MessageBox.error("You can only manage policies in your assigned category.");
                 return;
             }
             const oContext = this._contexts.get(oRow.PolicyId);
@@ -536,21 +641,7 @@ sap.ui.define([
             }
             let sAssignmentCategory = "";
             if (sAction === "autoAssignVendors") {
-                const oSession = this.getOwnerComponent().getModel("sessionModel");
-                const sSessionCategory = String(oSession && oSession.getProperty("/category") || "")
-                    .trim()
-                    .toUpperCase();
-                const bIsSuperAdmin = sSessionCategory === "ALL";
-                const sAdminCategory = bIsSuperAdmin ? "" : sSessionCategory;
-                const sPolicyCategory = String(oRow.Category || "").trim().toUpperCase();
-                if (!bIsSuperAdmin && !sAdminCategory) {
-                    MessageBox.error("Your Admin account has no assigned category. Auto-assignment is unavailable.");
-                    return;
-                }
-                if (sAdminCategory && sPolicyCategory !== sAdminCategory) {
-                    MessageBox.error("You can only auto-assign policies in your assigned category.");
-                    return;
-                }
+                const sPolicyCategory = AdminCategory.normalize(oRow.Category);
                 if (!sPolicyCategory) {
                     MessageBox.error("The policy has no category. Assign a category before auto-assignment.");
                     return;

@@ -60,40 +60,44 @@
                 <VBox visible="{quiz>/questionsLoaded}" class="vaQuizProgressHeader">
                     <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap"
                         class="vaQuizProgressRow">
-                        <Text text="Question {quiz>/questionNumber} of 10 ({quiz>/progressPercent}% complete)"
+                        <Text text="Question {quiz>/questionNumber} of {quiz>/questionCount} ({quiz>/progressPercent}% complete)"
                             class="vaQuizProgressLabel"/>
-                        <Text text="{quiz>/answeredCount} of 10 answered" class="vaQuizAnsweredLabel"/>
+                        <Text text="{quiz>/answeredCount} of {quiz>/questionCount} answered" class="vaQuizAnsweredLabel"/>
                     </HBox>
                     <ProgressIndicator percentValue="{quiz>/progressPercent}" showValue="false"
                         class="vaQuizProgressBar"/>
                 </VBox>
 
                 <VBox visible="{quiz>/questionsLoaded}" class="vaQuizPanel">
-                    <Text text="QUESTION {quiz>/questionNumber} OF 10" class="vaQuizQuestionEyebrow"/>
-                    <Title text="{quiz>/currentQuestion/text}" level="H1"
+                    <Text text="QUESTION {quiz>/questionNumber} OF {quiz>/questionCount}" class="vaQuizQuestionEyebrow"/>
+                    <Title text="{quiz>/currentQuestion/text}" level="H1" wrapping="true"
                         class="vaQuizQuestionTitle"/>
 
-                    <VBox items="{quiz>/currentQuestion/options}" class="vaQuizOptionList">
+                    <List items="{quiz>/currentQuestion/options}" mode="None"
+                        showSeparators="None" class="vaQuizOptionList">
                         <items>
-                            <HBox alignItems="Center" class="zvaOptionRow">
-                                <customData>
-                                    <core:CustomData key="selected" value="{quiz>selected}"
-                                        writeToDom="true"/>
-                                </customData>
-                                <HBox visible="{quiz>selected}" class="zvaOptionSelectedOverlay"/>
-                                <HBox alignItems="Center" justifyContent="Center"
-                                    class="zvaOptionRadioGlyph">
-                                    <HBox visible="{quiz>selected}" class="zvaOptionRadioDot"/>
+                            <CustomListItem
+                                selected="{quiz>selected}"
+                                type="{= ${quiz>/expired} || ${quiz>/submitting} ? 'Inactive' : 'Active' }"
+                                press=".onSelectOption">
+                                <HBox alignItems="Center" class="zvaOptionRow">
+                                    <customData>
+                                        <core:CustomData
+                                            key="selected"
+                                            value="{= ${quiz>selected} ? 'true' : 'false' }"
+                                            writeToDom="true"/>
+                                    </customData>
+                                    <HBox visible="{quiz>selected}" class="zvaOptionSelectedOverlay"/>
+                                    <HBox alignItems="Center" justifyContent="Center"
+                                        class="zvaOptionRadioGlyph">
+                                        <HBox visible="{quiz>selected}" class="zvaOptionRadioDot"/>
+                                    </HBox>
+                                    <Text text="{quiz>label}" class="zvaOptionLetter"/>
+                                    <Text text="{quiz>text}" class="zvaOptionText"/>
                                 </HBox>
-                                <Text text="{quiz>label}" class="zvaOptionLetter"/>
-                                <Text text="{quiz>text}" class="zvaOptionText"/>
-                                <Button text="{quiz>accessibleText}" type="Transparent"
-                                    press=".onSelectOption"
-                                    enabled="{= !${quiz>/expired} &amp;&amp; !${quiz>/submitting} }"
-                                    class="zvaOptionHitTarget"/>
-                            </HBox>
+                            </CustomListItem>
                         </items>
-                    </VBox>
+                    </List>
 
                     <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap"
                         class="vaQuizNavigation">
@@ -112,9 +116,13 @@
                                     press=".onStepDotPress"
                                     class="vaQuizStepDot">
                                     <customData>
-                                        <core:CustomData key="current" value="{quiz>current}"
+                                        <core:CustomData
+                                            key="current"
+                                            value="{= ${quiz>current} ? 'true' : 'false' }"
                                             writeToDom="true"/>
-                                        <core:CustomData key="answered" value="{quiz>answered}"
+                                        <core:CustomData
+                                            key="answered"
+                                            value="{= ${quiz>answered} ? 'true' : 'false' }"
                                             writeToDom="true"/>
                                     </customData>
                                 </Button>
@@ -130,11 +138,11 @@
                                 class="vaQuizNextButton zvaBtnPrimary zvaInlineIconButton"/>
                         </HBox>
                         <HBox alignItems="Center" justifyContent="Center"
-                            visible="{= ${quiz>/isLastQuestion} || ${quiz>/expired} }"
+                            visible="{= ${quiz>/isLastQuestion} || ${quiz>/expired} || (${quiz>/questionCount} > 0 &amp;&amp; ${quiz>/answeredCount} &gt;= ${quiz>/questionCount}) }"
                             class="vaQuizSubmitWrap">
                             <Button text="Submit Assessment" icon="{app>/iconUris/arrowRight}"
                                 iconFirst="false" type="Transparent" press=".onSubmitAssessment"
-                                enabled="{= !${quiz>/submitting} }"
+                                enabled="{= !${quiz>/submitting} &amp;&amp; (${quiz>/expired} || (${quiz>/isLastQuestion} &amp;&amp; ${quiz>/currentQuestionAnswered}) || (${quiz>/questionCount} > 0 &amp;&amp; ${quiz>/answeredCount} &gt;= ${quiz>/questionCount})) }"
                                 class="vaQuizSubmitButton zvaBtnPrimary zvaInlineIconButton"/>
                         </HBox>
                     </HBox>
