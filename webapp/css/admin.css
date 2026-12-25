@@ -928,16 +928,27 @@
     flex-wrap: wrap;
 }
 
+.vaQuestionSelectorFields.sapMFlexBox {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .vaQuestionPolicyField.sapMFlexBox {
-    flex: 1 1 380px;
-    min-width: 230px;
+    flex: 0 1 260px;
+    min-width: 210px;
     gap: 6px;
 }
 
 .vaQuestionStatusField.sapMFlexBox {
-    flex: 0 1 175px;
-    min-width: 145px;
+    flex: 0 1 160px;
+    min-width: 140px;
     gap: 6px;
+}
+
+.vaQuestionSearch.sapMSF {
+    flex: 0 1 240px;
+    min-width: 200px;
+    max-width: 260px;
 }
 
 .vaQuestionPolicyField .sapMLabel,
@@ -955,6 +966,7 @@
 }
 
 .vaQuestionToolbarActions.sapMFlexBox {
+    flex: 0 1 auto;
     justify-content: flex-end;
     margin-left: auto;
 }
@@ -1011,8 +1023,22 @@
 }
 
 .vaQuestionSummaryValue.sapMText {
-    color: #0f294a;
-    font-weight: 700;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1e293b !important;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
 }
 
 .vaQuestionDraftSummary.sapMFlexBox {
@@ -1021,16 +1047,31 @@
     color: #1e40af;
 }
 
+.vaQuestionDraftSummary .vaQuestionSummaryValue.sapMText {
+    border-color: #93c5fd;
+    background: #bfdbfe;
+}
+
 .vaQuestionApprovedSummary.sapMFlexBox {
     border-color: #99f6e4;
     background: #ccfbf1;
     color: #115e59;
 }
 
+.vaQuestionApprovedSummary .vaQuestionSummaryValue.sapMText {
+    border-color: #5eead4;
+    background: #99f6e4;
+}
+
 .vaQuestionRejectedSummary.sapMFlexBox {
     border-color: #fecdd3;
     background: #ffe4e6;
     color: #9f1239;
+}
+
+.vaQuestionRejectedSummary .vaQuestionSummaryValue.sapMText {
+    border-color: #fda4af;
+    background: #fecdd3;
 }
 
 .vaQuestionSelectedPolicy.sapMText {

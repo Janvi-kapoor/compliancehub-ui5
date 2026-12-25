@@ -32,7 +32,7 @@
                             class="vaQuestionSearch"/>
                     </VBox>
                 </HBox>
-                <HBox class="vaQuestionToolbarActions" justifyContent="End" wrap="Wrap">
+                <HBox class="vaQuestionToolbarActions" alignItems="Center" justifyContent="End" wrap="Wrap">
                     <Button
                         text="Generate with AI"
                         icon="sap-icon://lightbulb"

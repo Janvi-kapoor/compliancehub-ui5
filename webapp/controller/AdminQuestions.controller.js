@@ -620,7 +620,14 @@ sap.ui.define([
             const sSearch = String(oQuestions.getProperty("/search") || "").trim().toLowerCase();
             const aVisibleRows = aRows.filter((oRow) => {
                 const bStatusMatches = sStatus === "ALL" || oRow.Status === sStatus;
-                const sSearchText = (oRow.QuestionId + " " + oRow.QuestionText).toLowerCase();
+                const sSearchText = [
+                    oRow.QuestionId,
+                    oRow.QuestionText,
+                    oRow.OptionA,
+                    oRow.OptionB,
+                    oRow.OptionC,
+                    oRow.OptionD
+                ].join(" ").toLowerCase();
                 return bStatusMatches && (!sSearch || sSearchText.indexOf(sSearch) >= 0);
             });
             oQuestions.setProperty("/visibleRows", aVisibleRows);
@@ -631,7 +638,8 @@ sap.ui.define([
         },
 
         onQuestionSearch(oEvent) {
-            const sSearch = oEvent.getParameter("newValue");
+            const sSearch = oEvent.getParameter("newValue") ||
+                oEvent.getParameter("query") || "";
             this.getView().getModel("questions").setProperty("/search", sSearch || "");
             this._applyQuestionFilter();
         },
