@@ -301,6 +301,7 @@ sap.ui.define([
                 visibleRows: [],
                 hasRows: false,
                 hasVisibleRows: false,
+                search: "",
                 statusFilter: "ALL",
                 counts: {
                     total: 0,
@@ -546,6 +547,8 @@ sap.ui.define([
                     const sPolicyId = String(oQuestion.PolicyId || "");
                     const sQuestionId = String(oQuestion.QuestionId || "");
                     const sStatus = String(oQuestion.Status || "");
+                    const sDifficulty = String(oQuestion.Difficulty || "");
+                    const sSource = String(oQuestion.Source || "");
                     this._questionContexts.set(
                         questionContextKey(sPolicyId, sQuestionId),
                         oContext
@@ -562,8 +565,14 @@ sap.ui.define([
                         OptionC: String(oQuestion.OptionC || ""),
                         OptionD: String(oQuestion.OptionD || ""),
                         CorrectOption: String(oQuestion.CorrectOption || ""),
-                        Difficulty: String(oQuestion.Difficulty || ""),
-                        Source: String(oQuestion.Source || ""),
+                        Difficulty: sDifficulty,
+                        difficultyText: {
+                            EASY: "Easy",
+                            MEDIUM: "Medium",
+                            HARD: "Hard"
+                        }[sDifficulty.toUpperCase()] || sDifficulty,
+                        Source: sSource,
+                        sourceText: sSource.toUpperCase() === "AI" ? "AI-GENERATED" : sSource.toUpperCase(),
                         Status: sStatus,
                         CreatedAt: String(oQuestion.CreatedAt || ""),
                         statusText: {
@@ -608,12 +617,29 @@ sap.ui.define([
             const oQuestions = this.getView().getModel("questions");
             const aRows = oQuestions.getProperty("/rows") || [];
             const sStatus = oQuestions.getProperty("/statusFilter") || "ALL";
-            const aVisibleRows = aRows.filter((oRow) => sStatus === "ALL" || oRow.Status === sStatus);
+            const sSearch = String(oQuestions.getProperty("/search") || "").trim().toLowerCase();
+            const aVisibleRows = aRows.filter((oRow) => {
+                const bStatusMatches = sStatus === "ALL" || oRow.Status === sStatus;
+                const sSearchText = (oRow.QuestionId + " " + oRow.QuestionText).toLowerCase();
+                return bStatusMatches && (!sSearch || sSearchText.indexOf(sSearch) >= 0);
+            });
             oQuestions.setProperty("/visibleRows", aVisibleRows);
             oQuestions.setProperty("/hasVisibleRows", aVisibleRows.length > 0);
             oQuestions.setProperty("/resultCountText", aVisibleRows.length + (
                 aVisibleRows.length === 1 ? " question" : " questions"
             ));
+        },
+
+        onQuestionSearch(oEvent) {
+            const sSearch = oEvent.getParameter("newValue");
+            this.getView().getModel("questions").setProperty("/search", sSearch || "");
+            this._applyQuestionFilter();
+        },
+
+        onStatusTabSelect(oEvent) {
+            const sStatus = oEvent.getSource().data("status");
+            this.getView().getModel("questions").setProperty("/statusFilter", sStatus);
+            this._applyQuestionFilter();
         },
 
         onStatusFilterChange() {

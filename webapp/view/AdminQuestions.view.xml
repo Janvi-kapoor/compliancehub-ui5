@@ -7,7 +7,7 @@
         <VBox class="vaAdminCard vaQuestionSelectorCard">
             <HBox
                 class="vaQuestionSelectorRow"
-                alignItems="End"
+                alignItems="Center"
                 justifyContent="SpaceBetween"
                 wrap="Wrap">
                 <HBox class="vaQuestionSelectorFields" alignItems="End" wrap="Wrap">
@@ -23,19 +23,13 @@
                                 text="{questions>displayText}"/>
                         </Select>
                     </VBox>
-                    <VBox class="vaQuestionStatusField">
-                        <Label text="Status"/>
-                        <Select
-                            selectedKey="{questions>/statusFilter}"
-                            change=".onStatusFilterChange"
-                            class="vaQuestionStatusSelect">
-                            <items>
-                                <core:Item key="ALL" text="All statuses"/>
-                                <core:Item key="D" text="Draft"/>
-                                <core:Item key="A" text="Approved"/>
-                                <core:Item key="R" text="Rejected"/>
-                            </items>
-                        </Select>
+                    <VBox class="vaQuestionSearchField">
+                        <SearchField
+                            value="{questions>/search}"
+                            placeholder="Search questions..."
+                            showSearchButton="false"
+                            liveChange=".onQuestionSearch"
+                            class="vaQuestionSearch"/>
                     </VBox>
                 </HBox>
                 <HBox class="vaQuestionToolbarActions" justifyContent="End" wrap="Wrap">
@@ -45,14 +39,14 @@
                         type="Default"
                         enabled="{= ${questions>/hasPolicy} || ${questions>/isPreview} }"
                         press=".onOpenAiDialog"
-                        class="vaQuestionSecondaryAction"/>
+                        class="vaQuestionSecondaryAction vaQuestionAiAction"/>
                     <Button
                         text="Upload Excel / CSV"
                         icon="sap-icon://upload"
                         type="Default"
                         enabled="{= ${questions>/hasPolicy} || ${questions>/isPreview} }"
                         press=".onOpenUploadDialog"
-                        class="vaQuestionSecondaryAction"/>
+                        class="vaQuestionSecondaryAction vaQuestionUploadAction"/>
                     <Button
                         text="+ Add Question"
                         type="Emphasized"
@@ -62,26 +56,66 @@
                 </HBox>
             </HBox>
 
-            <HBox class="vaQuestionSummaryRow" justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap">
-                <HBox class="vaQuestionSummaryPills" wrap="Wrap">
-                    <HBox class="vaQuestionSummaryPill">
-                        <Text text="Total"/>
-                        <Text text="{questions>/counts/total}" class="vaQuestionSummaryValue"/>
-                    </HBox>
-                    <HBox class="vaQuestionSummaryPill vaQuestionDraftSummary">
-                        <Text text="Draft"/>
-                        <Text text="{questions>/counts/draft}" class="vaQuestionSummaryValue"/>
-                    </HBox>
-                    <HBox class="vaQuestionSummaryPill vaQuestionApprovedSummary">
-                        <Text text="Approved"/>
-                        <Text text="{questions>/counts/approved}" class="vaQuestionSummaryValue"/>
-                    </HBox>
-                    <HBox class="vaQuestionSummaryPill vaQuestionRejectedSummary">
-                        <Text text="Rejected"/>
-                        <Text text="{questions>/counts/rejected}" class="vaQuestionSummaryValue"/>
-                    </HBox>
+            <HBox class="vaQuestionStatusFilterRow" alignItems="Center">
+                <Text text="Filter by Status:" class="vaQuestionStatusLabel"/>
+                <HBox class="vaQuestionStatusTabs" alignItems="Center">
+                    <Button
+                        text="All Questions"
+                        type="Transparent"
+                        press=".onStatusTabSelect"
+                        class="vaQuestionStatusTab vaQuestionAllTab">
+                        <customData>
+                            <core:CustomData key="status" value="ALL"/>
+                            <core:CustomData key="count" value="{questions>/counts/total}" writeToDom="true"/>
+                            <core:CustomData
+                                key="active"
+                                value="{= ${questions>/statusFilter} === 'ALL' ? 'true' : 'false' }"
+                                writeToDom="true"/>
+                        </customData>
+                    </Button>
+                    <Button
+                        text="Draft"
+                        type="Transparent"
+                        press=".onStatusTabSelect"
+                        class="vaQuestionStatusTab vaQuestionDraftTab">
+                        <customData>
+                            <core:CustomData key="status" value="D"/>
+                            <core:CustomData key="count" value="{questions>/counts/draft}" writeToDom="true"/>
+                            <core:CustomData
+                                key="active"
+                                value="{= ${questions>/statusFilter} === 'D' ? 'true' : 'false' }"
+                                writeToDom="true"/>
+                        </customData>
+                    </Button>
+                    <Button
+                        text="Approved"
+                        type="Transparent"
+                        press=".onStatusTabSelect"
+                        class="vaQuestionStatusTab vaQuestionApprovedTab">
+                        <customData>
+                            <core:CustomData key="status" value="A"/>
+                            <core:CustomData key="count" value="{questions>/counts/approved}" writeToDom="true"/>
+                            <core:CustomData
+                                key="active"
+                                value="{= ${questions>/statusFilter} === 'A' ? 'true' : 'false' }"
+                                writeToDom="true"/>
+                        </customData>
+                    </Button>
+                    <Button
+                        text="Rejected"
+                        type="Transparent"
+                        press=".onStatusTabSelect"
+                        class="vaQuestionStatusTab vaQuestionRejectedTab">
+                        <customData>
+                            <core:CustomData key="status" value="R"/>
+                            <core:CustomData key="count" value="{questions>/counts/rejected}" writeToDom="true"/>
+                            <core:CustomData
+                                key="active"
+                                value="{= ${questions>/statusFilter} === 'R' ? 'true' : 'false' }"
+                                writeToDom="true"/>
+                        </customData>
+                    </Button>
                 </HBox>
-                <Text text="{questions>/selectedPolicyLabel}" class="vaQuestionSelectedPolicy"/>
             </HBox>
         </VBox>
 
@@ -91,10 +125,10 @@
                 alignItems="Center"
                 justifyContent="SpaceBetween"
                 wrap="Wrap">
-                <VBox>
-                    <Title text="Questions" level="H2" class="vaAdminSectionTitle"/>
-                    <Text text="{questions>/resultCountText}" class="vaAdminSectionSubtitle"/>
-                </VBox>
+                <Title
+                    text="{= 'Questions (' + ${questions>/counts/total} + ' total)' }"
+                    level="H2"
+                    class="vaAdminSectionTitle"/>
                 <Button
                     text="{= 'Approve All Drafts (' + ${questions>/counts/draft} + ')' }"
                     icon="sap-icon://accept"
@@ -153,10 +187,10 @@
                         <Column width="220px"><Text text="Question"/></Column>
                         <Column width="250px"><Text text="Options (A-D)"/></Column>
                         <Column width="75px" hAlign="Center"><Text text="Correct"/></Column>
-                        <Column width="100px"><Text text="Difficulty"/></Column>
-                        <Column width="90px"><Text text="Source"/></Column>
+                        <Column width="100px" hAlign="Center"><Text text="Difficulty"/></Column>
+                        <Column width="100px" hAlign="Center"><Text text="Source"/></Column>
                         <Column width="105px" hAlign="Center"><Text text="Status"/></Column>
-                        <Column width="260px" hAlign="Center"><Text text="Actions"/></Column>
+                        <Column width="300px" hAlign="Center"><Text text="Actions"/></Column>
                     </columns>
                     <items>
                         <ColumnListItem vAlign="Middle" class="vaQuestionRow">
@@ -168,8 +202,26 @@
                                     tooltip="{questions>optionsTooltip}"
                                     class="vaQuestionOptionsCell"/>
                                 <Text text="{questions>CorrectOption}" textAlign="Center"/>
-                                <Text text="{questions>Difficulty}"/>
-                                <Text text="{questions>Source}"/>
+                                <Text
+                                    text="{questions>difficultyText}"
+                                    class="vaQuestionDifficultyPill">
+                                    <customData>
+                                        <core:CustomData
+                                            key="difficulty"
+                                            value="{questions>Difficulty}"
+                                            writeToDom="true"/>
+                                    </customData>
+                                </Text>
+                                <Text
+                                    text="{questions>sourceText}"
+                                    class="vaQuestionSourcePill">
+                                    <customData>
+                                        <core:CustomData
+                                            key="source"
+                                            value="{questions>Source}"
+                                            writeToDom="true"/>
+                                    </customData>
+                                </Text>
                                 <HBox alignItems="Center" justifyContent="Center">
                                     <Text
                                         text="{questions>statusText}"

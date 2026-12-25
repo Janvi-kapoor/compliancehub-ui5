@@ -444,7 +444,11 @@ sap.ui.define([
         async _loadVendorPolicies() {
             const oApp = this.getView().getModel("app");
             const oModel = this._getServiceModel();
+            const oSession = this.getOwnerComponent().getModel("sessionModel");
             const sVendorId = String(oApp.getProperty("/vendorId") || "");
+            const sVendorType = String(oSession && oSession.getProperty("/vendorType") || "")
+                .trim()
+                .toUpperCase();
             const iRequestId = (this._policyRequestId || 0) + 1;
             this._policyRequestId = iRequestId;
 
@@ -468,6 +472,13 @@ sap.ui.define([
                 if (!oModel) {
                     this._setBackendState("error");
                 }
+                return;
+            }
+            if (!sVendorType) {
+                oApp.setProperty("/policiesLoading", false);
+                oApp.setProperty("/policiesError",
+                    "The vendor category/type is unavailable. Sign in again to load matching policies.");
+                oApp.setProperty("/policiesLoaded", true);
                 return;
             }
 
@@ -505,7 +516,7 @@ sap.ui.define([
                         undefined,
                         undefined,
                         {
-                            $select: "PolicyId,Title,Description,TargetType,IsActive,IsDeleted",
+                            $select: "PolicyId,Title,Description,Category,TargetType,IsActive,IsDeleted",
                             $filter: "IsActive eq 'X' and IsDeleted ne 'X' and (" +
                                 sPolicyFilter + ")"
                         }
@@ -517,19 +528,27 @@ sap.ui.define([
                     return;
                 }
                 const aPolicies = aPolicyContexts.map((oContext) => oContext.getObject())
-                    .filter((oPolicy) =>
-                        oPolicy.IsActive === "X" &&
-                        oPolicy.IsDeleted !== "X" &&
-                        aPolicyIds.indexOf(String(oPolicy.PolicyId)) >= 0
-                    ).map((oPolicy) => {
+                    .filter((oPolicy) => {
+                        const sPolicyCategory = String(oPolicy.Category || "").trim().toUpperCase();
+                        const sTargetType = String(oPolicy.TargetType || "").trim().toUpperCase();
+                        const bTargetMatches = sTargetType === "ALL" ||
+                            sTargetType === sVendorType ||
+                            (sTargetType === "LOGISTICS" && sVendorType === "SAFETY");
+                        return oPolicy.IsActive === "X" &&
+                            oPolicy.IsDeleted !== "X" &&
+                            aPolicyIds.indexOf(String(oPolicy.PolicyId)) >= 0 &&
+                            sPolicyCategory === sVendorType &&
+                            bTargetMatches;
+                    }).map((oPolicy) => {
                         const sPolicyText = String(oPolicy.Description || "").trim();
+                        const sPolicyCategory = String(oPolicy.Category || "").trim().toUpperCase();
                         const sTargetType = String(oPolicy.TargetType || "").trim().toUpperCase();
                         return {
                             PolicyId: oPolicy.PolicyId,
                             PolicyTitle: oPolicy.Title,
                             PolicyText: sPolicyText,
                             TargetLabel: sTargetType === "ALL"
-                                ? "ALL VENDORS"
+                                ? sPolicyCategory + " VENDORS"
                                 : sTargetType === "LOGISTICS"
                                     ? "LOGISTICS & SAFETY"
                                     : sTargetType,
