@@ -1,7 +1,28 @@
 .vaAdminToolPage.sapTntToolPage {
-    min-height: 100vh;
-    background: var(--va-page);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, #edf3fb, #f7faff, #e6eef9);
     font-family: 'Inter', system-ui, sans-serif;
+}
+
+.vaAdminToolPage .sapMText,
+.vaAdminToolPage .sapMTitle,
+.vaAdminToolPage .sapMBtnInner,
+.vaAdminToolPage .sapMBtnContent,
+.vaAdminToolPage .sapMInputBaseInner,
+.vaAdminToolPage .sapMSFI,
+.vaAdminToolPage .sapMSltLabel,
+.vaAdminToolPage .sapMObjStatusText {
+    font-family: Inter, system-ui, sans-serif;
+}
+
+.vaAdminToolPage .sapUiIcon,
+.vaAdminToolPage svg {
+    font-size: 20px;
+    vertical-align: middle;
 }
 
 .vaAdminToolPage .sapTntToolHeader {
@@ -167,20 +188,33 @@
 }
 
 .vaAdminToolPage .sapTntToolPageMain {
+    display: flex;
+    flex: 1 1 auto;
     min-width: 0;
-    background: var(--va-page);
+    min-height: 0;
+    overflow: hidden;
+    background: linear-gradient(180deg, #edf3fb, #f7faff, #e6eef9);
 }
 
 .vaAdminToolPage .sapTntToolPageMainContent {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     box-sizing: border-box;
     min-width: 0;
-    background: var(--va-page);
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: linear-gradient(180deg, #edf3fb, #f7faff, #e6eef9);
 }
 
 .vaAdminMain.sapMFlexBox {
     box-sizing: border-box;
-    min-height: calc(100vh - 64px);
-    background: var(--va-page);
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: visible;
+    background: linear-gradient(180deg, #edf3fb, #f7faff, #e6eef9);
 }
 
 .vaAdminContent.sapMFlexBox {
@@ -269,6 +303,14 @@
     background: #dbeafe;
 }
 
+.vaAdminDashboard.sapMFlexBox {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+}
+
 .vaAdminDashboardContent.sapMFlexBox {
     gap: 20px;
 }
@@ -286,10 +328,11 @@
     box-sizing: border-box;
     min-width: 0;
     overflow: hidden;
-    border: 1px solid #E5E7EB;
-    border-radius: 12px;
+    border: 0;
+    border-top: 4px solid #2563eb;
+    border-radius: 14px;
     background: #fff;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 8px 24px rgba(15, 41, 74, 0.08);
 }
 
 .vaAdminKpiCard.sapMFlexBox {
@@ -623,7 +666,7 @@
 }
 
 .vaPolicyTable.sapMList {
-    min-width: 1040px;
+    min-width: 1160px;
     border: 1px solid #e2e8f0;
     border-radius: 9px;
     overflow: hidden;
@@ -656,13 +699,27 @@
     font-weight: 600;
 }
 
-.vaPolicyRiskPill.sapMText,
+.vaPolicyRiskPill.sapMText {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.vaPolicyRiskPill.sapMText {
+    background: #ffe4e6;
+    color: #9f1239;
+}
+
 .vaPolicyStatusPill.sapMText {
     display: inline-block;
     padding: 5px 10px;
     border-radius: 999px;
-    background: #ffe4e6;
-    color: #9f1239;
+    background: #e2e8f0;
+    color: #475569;
     font-size: 11px;
     font-weight: 700;
     line-height: 1.2;
@@ -685,8 +742,37 @@
 }
 
 .vaPolicyRowActions.sapMFlexBox {
-    gap: 2px;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    min-width: max-content;
     white-space: nowrap;
+}
+
+.vaQuestionRowActions.sapMFlexBox {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    min-width: max-content;
+    white-space: nowrap;
+}
+
+.vaQuestionRowActions.sapMFlexBox > .sapMBtn,
+.vaPolicyRowActions.sapMFlexBox > .sapMBtn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.vaQuestionsTable .sapMListTblCell:last-child,
+.vaPolicyTable .sapMListTblCell:last-child {
+    overflow: visible;
 }
 
 .vaPolicyRowAction.sapMBtn .sapMBtnInner {
@@ -920,8 +1006,7 @@
 
 .vaQuestionSelectorFields.sapMFlexBox,
 .vaQuestionToolbarActions.sapMFlexBox,
-.vaQuestionSummaryPills.sapMFlexBox,
-.vaQuestionRowActions.sapMFlexBox {
+.vaQuestionSummaryPills.sapMFlexBox {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1070,7 +1155,7 @@
 }
 
 .vaQuestionsTable.sapMList {
-    min-width: 1185px;
+    min-width: 1235px;
     border: 1px solid #e2e8f0;
     border-radius: 9px;
     overflow: hidden;
@@ -1127,8 +1212,8 @@
 }
 
 .vaQuestionStatusPill.sapMText[data-status="D"] {
-    background: #dbeafe;
-    color: #1e40af;
+    background: #e2e8f0;
+    color: #475569;
 }
 
 .vaQuestionStatusPill.sapMText[data-status="R"] {

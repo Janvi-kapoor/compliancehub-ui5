@@ -293,6 +293,7 @@ sap.ui.define([
             this._adminCategory = sSessionCategory.toUpperCase() === "ALL" ? "" : sSessionCategory;
             this.getView().setModel(new JSONModel({
                 policies: [],
+                hasPolicies: false,
                 selectedPolicyId: "",
                 selectedPolicyLabel: "",
                 hasPolicy: false,
@@ -457,6 +458,7 @@ sap.ui.define([
                     ? sPreviousSelection
                     : (aPolicies[0] ? aPolicies[0].PolicyId : "");
                 oQuestionsModel.setProperty("/policies", aPolicies);
+                oQuestionsModel.setProperty("/hasPolicies", aPolicies.length > 0);
                 this._setPolicySelection(sSelectedPolicyId, aPolicies);
                 this._loadedPolicies = true;
                 if (sSelectedPolicyId) {
@@ -480,6 +482,7 @@ sap.ui.define([
         _setPolicyRows(aPolicies) {
             const oQuestions = this.getView().getModel("questions");
             oQuestions.setProperty("/policies", aPolicies);
+            oQuestions.setProperty("/hasPolicies", aPolicies.length > 0);
             this._setPolicySelection("", aPolicies);
             this._setQuestionRows([]);
         },
@@ -519,15 +522,12 @@ sap.ui.define([
                 oQuestions.setProperty("/error", "The selected policy context is unavailable. Refresh and try again.");
                 return;
             }
-            if (this._questionBinding) {
-                this._questionBinding.destroy();
-                this._questionBinding = null;
-            }
             this._questionContexts.clear();
             oQuestions.setProperty("/loading", true);
             oQuestions.setProperty("/loadingText", "Loading questions for " + sPolicyId + "...");
             oQuestions.setProperty("/error", "");
-            const oBinding = oModel.bindList(
+            const bRefreshBinding = Boolean(this._questionBinding);
+            const oBinding = this._questionBinding || oModel.bindList(
                 "_Questions",
                 oPolicyContext,
                 undefined,
@@ -537,6 +537,9 @@ sap.ui.define([
             this._questionBinding = oBinding;
             let bLoadSucceeded = false;
             try {
+                if (bRefreshBinding) {
+                    oBinding.refresh();
+                }
                 const aContexts = await requestAllContexts(oBinding);
                 if (oQuestions.getProperty("/selectedPolicyId") !== sPolicyId) {
                     return;
@@ -730,6 +733,7 @@ sap.ui.define([
                     ].map((sProperty) => oContext.setProperty(sProperty, oQuestion[sProperty])));
                 } else {
                     await this._createDraftQuestions(sPolicyId, [oQuestion], "MANUAL");
+                    this.getView().getModel("questions").setProperty("/statusFilter", "ALL");
                 }
                 this._questionDialog.close();
                 MessageToast.show(oForm.isEdit ? "Question updated." : "Question added as a draft.");
@@ -852,6 +856,9 @@ sap.ui.define([
                 iTotalSkipped + " skipped (duplicate), " + oResult.failedCount + " failed";
             this._uploadDialog.close();
             if (oResult.createdCount || oResult.failedCount || oResult.fatalError) {
+                if (oResult.createdCount) {
+                    this.getView().getModel("questions").setProperty("/statusFilter", "ALL");
+                }
                 await this._loadQuestions(sPolicyId);
             }
             if (oResult.fatalError) {
@@ -1099,6 +1106,9 @@ sap.ui.define([
                     "AI"
                 );
                 this._aiDialog.close();
+                if (iCreated) {
+                    this.getView().getModel("questions").setProperty("/statusFilter", "ALL");
+                }
                 await this._loadQuestions(oAi.getProperty("/policyId"));
                 MessageToast.show(iCreated + " AI questions saved as drafts.");
             } catch (oError) {

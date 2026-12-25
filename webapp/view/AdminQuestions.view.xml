@@ -115,12 +115,22 @@
                 visible="{= ${questions>/error} !== '' }"
                 class="vaAdminError"/>
             <VBox
-                visible="{= !${questions>/loading} &amp;&amp; ${questions>/error} === '' &amp;&amp; ${questions>/selectedPolicyId} === '' }"
+                visible="{= !${questions>/loading} &amp;&amp; ${questions>/error} === '' &amp;&amp; !${questions>/hasPolicies} &amp;&amp; !${questions>/isPreview} }"
+                alignItems="Center"
+                justifyContent="Center"
+                class="vaQuestionEmptyState">
+                <core:Icon src="sap-icon://document" size="1.8rem" class="vaQuestionEmptyIcon"/>
+                <Text text="No policies are available for this admin account." class="vaQuestionEmptyText"/>
+            </VBox>
+            <VBox
+                visible="{= !${questions>/loading} &amp;&amp; ${questions>/error} === '' &amp;&amp; ${questions>/selectedPolicyId} === '' &amp;&amp; (${questions>/hasPolicies} || ${questions>/isPreview}) }"
                 alignItems="Center"
                 justifyContent="Center"
                 class="vaQuestionEmptyState">
                 <core:Icon src="sap-icon://document-text" size="1.8rem" class="vaQuestionEmptyIcon"/>
-                <Text text="Select a policy above to view or add questions." class="vaQuestionEmptyText"/>
+                <Text
+                    text="{= ${questions>/isPreview} ? 'Preview mode has no SAP policies available.' : 'Select a policy above to view or add questions.' }"
+                    class="vaQuestionEmptyText"/>
             </VBox>
             <VBox
                 visible="{= !${questions>/loading} &amp;&amp; ${questions>/error} === '' &amp;&amp; ${questions>/hasPolicy} &amp;&amp; !${questions>/hasRows} }"
@@ -156,7 +166,7 @@
                         <Column width="100px"><Text text="Difficulty"/></Column>
                         <Column width="90px"><Text text="Source"/></Column>
                         <Column width="105px" hAlign="Center"><Text text="Status"/></Column>
-                        <Column width="260px" hAlign="Center"><Text text="Actions"/></Column>
+                        <Column width="310px" hAlign="Center"><Text text="Actions"/></Column>
                     </columns>
                     <items>
                         <ColumnListItem vAlign="Middle" class="vaQuestionRow">

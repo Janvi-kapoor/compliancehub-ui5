@@ -31,6 +31,9 @@ server:
         flp:
           theme: sap_horizon
 builder:
+  componentPreload:
+    excludes:
+      - "com/va/zvaadmindash/thirdparty/**"
   resources:
     excludes:
       - /test/**

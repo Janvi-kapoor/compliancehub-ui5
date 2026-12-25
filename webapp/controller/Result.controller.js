@@ -190,10 +190,10 @@ sap.ui.define([
             }
 
             const oEvaluationBinding = oModel.bindContext(
-                "/Evaluations(" + sEvaluationId + ")",
+                "/Evaluation(" + sEvaluationId + ")",
                 undefined,
                 {
-                    $select: "EvalUuid,VendorId,PolicyId,AttemptNo,Score,TotalQues,Percentage,ResultStatus,SubmittedAt"
+                    $select: "EvalId,VendorId,PolicyId,AttemptNo,CorrectAnswers,TotalQuestions,ScorePct,ResultStatus,SubmittedAt"
                 }
             );
             this._bindings = [oEvaluationBinding];
@@ -209,9 +209,9 @@ sap.ui.define([
 
                 const sPolicyKey = escapeODataLiteral(oEvaluation.PolicyId);
                 const oPolicyBinding = oModel.bindContext(
-                    "/Policies('" + sPolicyKey + "')",
+                    "/Policy('" + sPolicyKey + "')",
                     undefined,
-                    { $select: "PolicyId,PolicyTitle" }
+                    { $select: "PolicyId,Title" }
                 );
                 const sVendorKey = escapeODataLiteral(oEvaluation.VendorId);
                 const oVendorBinding = oModel.bindContext(
@@ -236,12 +236,12 @@ sap.ui.define([
                     throw new Error("The evaluation has an unrecognized result status.");
                 }
 
-                const iScore = Number(oEvaluation.Score);
-                const iTotal = Number(oEvaluation.TotalQues);
-                const iPercentage = Number(oEvaluation.Percentage);
+                const iScore = Number(oEvaluation.CorrectAnswers);
+                const iTotal = Number(oEvaluation.TotalQuestions);
+                const iPercentage = Number(oEvaluation.ScorePct);
                 const iAttempt = Number(oEvaluation.AttemptNo);
                 const bPassed = sStatus === "PASS";
-                const sEvalUuid = String(oEvaluation.EvalUuid || sEvaluationId);
+                const sEvalUuid = String(oEvaluation.EvalId || sEvaluationId);
                 if (![iScore, iTotal, iPercentage, iAttempt].every(Number.isFinite) ||
                     iTotal <= 0 || !sEvalUuid) {
                     throw new Error("The evaluation record is missing required result values.");
@@ -254,7 +254,7 @@ sap.ui.define([
                     resultLoaded: true,
                     evalUuid: sEvalUuid,
                     policyId: String(oEvaluation.PolicyId || ""),
-                    policyTitle: toSentenceCase(oPolicy.PolicyTitle || ""),
+                    policyTitle: toSentenceCase(oPolicy.Title || ""),
                     vendorId: String(oEvaluation.VendorId || ""),
                     vendorName: String(oVendor.VendorName || ""),
                     isAdmin: Boolean(bAdmin),

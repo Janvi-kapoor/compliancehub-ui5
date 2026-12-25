@@ -49,6 +49,9 @@ server:
             generateMockData: true
         annotations: []
 builder:
+  componentPreload:
+    excludes:
+      - "com/va/zvaadmindash/thirdparty/**"
   resources:
     excludes:
       - /test/**

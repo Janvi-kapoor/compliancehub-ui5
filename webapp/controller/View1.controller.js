@@ -597,22 +597,22 @@ sap.ui.define([
 
             const sVendorKey = sVendorId.replace(/'/g, "''");
             const oEvaluationsBinding = oModel.bindList(
-                "/Evaluations",
+                "/Evaluation",
                 undefined,
                 undefined,
                 undefined,
                 {
-                    $select: "EvalUuid,VendorId,PolicyId,AttemptNo,Score,TotalQues,Percentage,ResultStatus,SubmittedAt",
+                    $select: "EvalId,VendorId,PolicyId,AttemptNo,CorrectAnswers,TotalQuestions,ScorePct,ResultStatus,SubmittedAt",
                     $filter: "VendorId eq '" + sVendorKey + "'",
                     $orderby: "SubmittedAt desc"
                 }
             );
             const oPoliciesBinding = oModel.bindList(
-                "/Policies",
+                "/Policy",
                 undefined,
                 undefined,
                 undefined,
-                { $select: "PolicyId,PolicyTitle" }
+                { $select: "PolicyId,Title" }
             );
             this._historyBindings = [oEvaluationsBinding, oPoliciesBinding];
 
@@ -628,12 +628,12 @@ sap.ui.define([
                         const oPolicy = oContext.getObject();
                         return [
                             String(oPolicy.PolicyId),
-                            toSentenceCase(oPolicy.PolicyTitle)
+                            toSentenceCase(oPolicy.Title)
                         ];
                     }));
                     const aHistory = aEvaluationContexts.map((oContext) => {
                         const oEvaluation = oContext.getObject();
-                        const sEvalUuid = String(oEvaluation.EvalUuid || "");
+                        const sEvalUuid = String(oEvaluation.EvalId || "");
                         const sPolicyId = String(oEvaluation.PolicyId || "");
                         return {
                             evalUuid: sEvalUuid,
@@ -641,9 +641,9 @@ sap.ui.define([
                             policyId: sPolicyId,
                             policyTitle: mPolicyTitles.get(sPolicyId) || sPolicyId,
                             attemptNo: Number(oEvaluation.AttemptNo),
-                            scoreText: Number(oEvaluation.Score) + "/" +
-                                Number(oEvaluation.TotalQues),
-                            percentageText: String(Number(oEvaluation.Percentage)) + "%",
+                            scoreText: Number(oEvaluation.CorrectAnswers) + "/" +
+                                Number(oEvaluation.TotalQuestions),
+                            percentageText: String(Number(oEvaluation.ScorePct)) + "%",
                             resultStatus: String(oEvaluation.ResultStatus || "").toUpperCase(),
                             submittedAt: formatTableDate(oEvaluation.SubmittedAt)
                         };

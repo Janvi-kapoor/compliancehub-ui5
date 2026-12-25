@@ -189,11 +189,18 @@ sap.ui.define([
                 this._listBinding.destroy();
                 this._listBinding = null;
             }
+            const aFilters = [new Filter("IsDeleted", FilterOperator.NE, "X")];
+            const sAdminCategory = oPolicies.getProperty("/adminCategory");
+            if (sAdminCategory) {
+                aFilters.push(new Filter("Category", FilterOperator.EQ, sAdminCategory));
+            }
             const oBinding = oModel.bindList(
                 "/Policy",
                 null,
                 null,
-                [new Filter("IsDeleted", FilterOperator.NE, "X")],
+                aFilters.length === 1
+                    ? aFilters
+                    : [new Filter({ filters: aFilters, and: true })],
                 { $select: POLICY_SELECT }
             );
             this._listBinding = oBinding;
